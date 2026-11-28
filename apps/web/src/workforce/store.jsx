@@ -189,11 +189,15 @@ export function WorkforceProvider({ children, notify }) {
     if (ok) notifyRef.current?.('redone', step.label);
   }, [send]);
 
-  // Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z, but never while typing: text fields
-  // keep their own undo.
+  // Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z on workforce planning views only, and never
+  // while typing or when another tool (Vacations, Sketches, Shift HQ, Boards)
+  // owns the current screen.
   useEffect(() => {
+    const NON_WF_ROUTES = /^#\/?(vacations|shifthq|boards|sketches)\b/;
     const onKey = e => {
+      if (e.defaultPrevented) return;
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+      if (NON_WF_ROUTES.test(window.location.hash || '')) return;
       const el = document.activeElement;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       e.preventDefault();

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { ToastContext } from './toast-context';
 import { useI18n } from '../i18n';
 
@@ -22,7 +23,7 @@ export default function ToastProvider({ children }) {
     <ToastContext.Provider value={toast}>
       {children}
       <div className="ui-toasts" role="status" aria-live="polite">
-        {toasts.map(t => <ToastItem key={t.id} toast={t} onDismiss={dismiss} />)}
+        {toasts.map(item => <ToastItem key={item.id} toast={item} onDismiss={dismiss} />)}
       </div>
     </ToastContext.Provider>
   );
@@ -32,9 +33,11 @@ function ToastItem({ toast, onDismiss }) {
   const { t } = useI18n();
   const [paused, setPaused] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  // Slide out before going (ui.css); the short wait is skipped by the CSS
-  // when reduced motion is on, and harmless then.
-  const leave = useCallback(() => { setLeaving(true); setTimeout(() => onDismiss(toast.id), 160); }, [onDismiss, toast.id]);
+  const leave = useCallback(() => {
+    setLeaving(true);
+    setTimeout(() => onDismiss(toast.id), 160);
+  }, [onDismiss, toast.id]);
+
   useEffect(() => {
     if (paused || leaving) return undefined;
     const timer = setTimeout(leave, DURATION);
@@ -44,7 +47,14 @@ function ToastItem({ toast, onDismiss }) {
   const pause = () => setPaused(true);
   const resume = () => setPaused(false);
   return (
-    <div className="ui-toast" data-leaving={leaving || undefined} onMouseEnter={pause} onMouseLeave={resume} onFocus={pause} onBlur={resume}>
+    <div
+      className="ui-toast"
+      data-leaving={leaving || undefined}
+      onMouseEnter={pause}
+      onMouseLeave={resume}
+      onFocus={pause}
+      onBlur={resume}
+    >
       <span>{toast.message}</span>
       {toast.action && (
         <button
@@ -55,8 +65,13 @@ function ToastItem({ toast, onDismiss }) {
           {toast.action.label}
         </button>
       )}
-      <button type="button" className="ui-toast__btn ui-toast__close" aria-label={t('Dismiss')} onClick={leave}>
-        ✕
+      <button
+        type="button"
+        className="ui-toast__btn ui-toast__close"
+        aria-label={t('Dismiss')}
+        onClick={leave}
+      >
+        <X size={15} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>
   );
