@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Excalidraw, getSceneVersion } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
+import { useTheme } from '../theme/theme';
 
 // Fonts are served from this site (see scripts/copy-excalidraw-assets.mjs).
 window.EXCALIDRAW_ASSET_PATH = '/excalidraw/';
@@ -11,8 +12,8 @@ const LANG = { sv: 'sv-SE', en: 'en' };
 
 export default function SketchEditor({ initial, remote, onScene, readOnly, lang }) {
   const [api, setApi] = useState(null);
+  const { isDark } = useTheme();
   const version = useRef(initial?.elements ? getSceneVersion(initial.elements) : 0);
-  const dark = ['arcade', 'night'].includes(document.documentElement.getAttribute('data-theme'));
 
   // A newer version saved by someone else: show it.
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function SketchEditor({ initial, remote, onScene, readOnly, lang 
         excalidrawAPI={setApi}
         initialData={{ elements: initial?.elements || [], appState: { viewBackgroundColor: initial?.appState?.viewBackgroundColor }, files: initial?.files || {}, scrollToContent: true }}
         viewModeEnabled={readOnly}
-        theme={dark ? 'dark' : 'light'}
+        theme={isDark ? 'dark' : 'light'}
         langCode={LANG[lang] || 'en'}
         onChange={(elements, appState, files) => {
           // onChange also fires for pointer moves; only real edits are saved.

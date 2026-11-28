@@ -1,12 +1,6 @@
-import { avatarColor, initials } from './util';
+import { Avatar as SharedAvatar } from '../../ui';
+import { avatarColor } from './util';
 
 export default function Avatar({ name, size = 22 }) {
-  return (
-    <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white"
-      style={{ background: avatarColor(name), width: size, height: size, fontSize: size * 0.42 }}
-    >
-      {initials(name)}
-    </span>
-  );
+  return <SharedAvatar name={name} color={avatarColor(name)} size={size} />;
 }

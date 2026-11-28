@@ -1,38 +1,129 @@
-import { useState } from 'react';
+import { useRef } from 'react';
+import { Sun, Moon, Compass, Sparkles } from 'lucide-react';
 import { Segmented } from '../ui';
-import { THEMES, loadTheme, applyTheme } from './theme';
+import { useTheme } from './theme';
 import { useI18n } from '../i18n';
 
-/* Theme picker for the nav rail. Wide: Calm | Arcade | Night. Narrow rail:
- * one button that steps to the next theme and says which one is on. */
-export default function ThemeSwitcher({ compact = false }) {
-  const { t } = useI18n();
-  const [theme, setTheme] = useState(loadTheme);
-  const pick = id => setTheme(applyTheme(id));
+const THEME_ICONS = {
+  calm: Sun,
+  night: Moon,
+  arcade: Compass,
+  pop: Sparkles,
+};
 
-  if (compact) {
-    const i = THEMES.findIndex(t => t.id === theme);
-    const next = THEMES[(i + 1) % THEMES.length];
+/* Theme picker supporting 4 modes:
+ * - compact (or variant="compact"): 44×44 cycling icon button for collapsed rail
+ * - variant="sheet": 2×2 accessible radiogroup with >=44px targets & swatches (mobile More sheet)
+ * - variant="grid": compact 2×2 accessible radiogroup for 220px desktop sidebar (zero truncation in EN/SV)
+ * - default ("segmented"): 4-up Segmented control
+ */
+export default function ThemeSwitcher({ compact = false, variant, showLabel = true }) {
+  const { t } = useI18n();
+  const { theme, setTheme, themes } = useTheme();
+  const radioRefs = useRef([]);
+  const mode = variant || (compact ? 'compact' : 'segmented');
+
+  const currentIdx = Math.max(0, themes.findIndex(th => th.id === theme));
+  const current = themes[currentIdx];
+
+  if (mode === 'compact') {
+    const next = themes[(currentIdx + 1) % themes.length];
+    const Icon = THEME_ICONS[current.id] || Sun;
+    const currentName = t(current.label);
+    const nextName = t(next.label);
     return (
       <button
         type="button"
-        onClick={() => pick(next.id)}
-        className="ui-focus flex h-11 w-11 items-center justify-center rounded-control hover:bg-soft"
-        aria-label={t('Theme: {name}. Switch to {next}', { name: THEMES[i].label, next: next.label })}
-        title={t('Theme: {name}', { name: THEMES[i].label })}
+        onClick={() => setTheme(next.id)}
+        className="ui-focus flex h-11 w-11 items-center justify-center rounded-control border border-transparent text-ink-2 transition-colors hover:bg-hover hover:text-ink"
+        aria-label={t('Theme: {name}. Switch to {next}', { name: currentName, next: nextName })}
+        title={t('Theme: {name}', { name: currentName })}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" />
-        </svg>
+        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>
+    );
+  }
+
+  if (mode === 'sheet' || mode === 'grid') {
+    const isSheet = mode === 'sheet';
+    const onKeyDown = e => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      let nextIdx;
+      if (step) nextIdx = (currentIdx + step + themes.length) % themes.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = themes.length - 1;
+      else return;
+      e.preventDefault();
+      setTheme(themes[nextIdx].id);
+      radioRefs.current[nextIdx]?.focus();
+    };
+
+    return (
+      <div className="flex flex-col gap-1.5">
+        {showLabel && <span className="t-label">{t('Theme')}</span>}
+        <div
+          role="radiogroup"
+          aria-label={t('Theme')}
+          className={`grid grid-cols-2 ${isSheet ? 'gap-2' : 'gap-1'}`}
+          onKeyDown={onKeyDown}
+        >
+          {themes.map((th, i) => {
+            const selected = th.id === theme;
+            const Icon = THEME_ICONS[th.id] || Sun;
+            const name = t(th.label);
+            return (
+              <button
+                key={th.id}
+                ref={el => { radioRefs.current[i] = el; }}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setTheme(th.id)}
+                className={`ui-focus flex items-center gap-1.5 rounded-control border text-left transition-colors ${
+                  isSheet
+                    ? 'min-h-[44px] justify-between px-3 py-2 text-sm'
+                    : 'min-h-[34px] justify-start px-2.5 py-1 text-xs'
+                } ${
+                  selected
+                    ? 'border-line-strong bg-panel font-semibold text-ink shadow-sm'
+                    : 'border-line bg-soft/60 font-medium text-ink-2 hover:bg-hover hover:text-ink'
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Icon size={isSheet ? 16 : 14} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{name}</span>
+                </span>
+                {isSheet && (
+                  <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
+                    <span
+                      className="inline-block h-2.5 w-2.5 rounded-full border border-line-strong"
+                      style={{ background: th.swatchGround }}
+                    />
+                    <span
+                      className="inline-block h-2.5 w-2.5 rounded-full border border-line-strong"
+                      style={{ background: th.swatchPrimary }}
+                    />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="t-label">{t('Theme')}</span>
-      <Segmented label={t('Theme')} value={theme} onChange={pick} options={THEMES.map(t => ({ value: t.id, label: t.label }))} className="ui-seg--small" />
+      {showLabel && <span className="t-label">{t('Theme')}</span>}
+      <Segmented
+        label={t('Theme')}
+        value={theme}
+        onChange={setTheme}
+        options={themes.map(th => ({ value: th.id, label: t(th.label) }))}
+        className="ui-seg--small ui-seg--fill"
+      />
     </div>
   );
 }

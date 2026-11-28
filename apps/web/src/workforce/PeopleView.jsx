@@ -1,7 +1,8 @@
 /* People: one shared profile per operator (no login needed), the competency
  * matrix, skill-based groups and import from Excel/CSV. */
 import { useMemo, useState } from 'react';
-import { Button, Pill, Segmented } from '../ui';
+import { Award, Plus, Upload } from 'lucide-react';
+import { Button, Segmented, StatusBadge } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
 import { Avatar, Confirm, EmploymentMark, Empty, Field, Input, PageHeader, Select, Sheet } from './ui';
@@ -59,8 +60,18 @@ export default function PeopleView() {
     <div className="wf-page">
       <PageHeader title={t('People')}>
         <Segmented label={t('View')} value={pref.tab} onChange={tab => setPref({ tab })} options={[{ value: 'list', label: t('List') }, { value: 'matrix', label: t('Competency matrix') }]} />
-        {can('people.edit') && <Button onClick={() => setImporting(true)}>{t('Import…')}</Button>}
-        {can('people.edit') && <Button variant="primary" onClick={add}>+ {t('Add person')}</Button>}
+        {can('people.edit') && (
+          <Button onClick={() => setImporting(true)}>
+            <Upload size={15} strokeWidth={2} aria-hidden="true" />
+            {t('Import…')}
+          </Button>
+        )}
+        {can('people.edit') && (
+          <Button variant="primary" onClick={add}>
+            <Plus size={15} strokeWidth={2} aria-hidden="true" />
+            {t('Add person')}
+          </Button>
+        )}
       </PageHeader>
       <div className="wf-toolbar">
         <Input placeholder={t('Search name…')} value={q} onChange={e => setQ(e.target.value)} aria-label={t('Search name…')} />
@@ -70,21 +81,26 @@ export default function PeopleView() {
         <Select value={pref.emp} onChange={e => setPref({ emp: e.target.value })} aria-label={t('Employment')}>
           <option value="all">{t('All employment types')}</option><option value="permanent">{t('Permanent')}</option><option value="consultant">{t('Consultant')}</option>
         </Select>
-        <button type="button" className="wf-chip" aria-pressed={pref.group} onClick={() => setPref({ group: !pref.group })}>{t('Group by employment')}</button>
-        <span className="text-xs text-ink-3">{t('{n} people', { n: people.length })}</span>
+        <button type="button" className="wf-chip ui-focus" aria-pressed={pref.group} onClick={() => setPref({ group: !pref.group })}>{t('Group by employment')}</button>
+        <span className="font-mono text-xs tabular-nums text-ink-3">{t('{n} people', { n: people.length })}</span>
       </div>
       {(skills.length > 0 || certs.length > 0) && (
         <div className="wf-toolbar" aria-label={t('Find people who have all of')}>
           <span className="text-xs font-semibold text-ink-3">{t('Find people who have all of')}:</span>
-          {skills.map(s => <button type="button" key={s.id} className="wf-chip" aria-pressed={pref.need.includes(s.id)} onClick={() => toggleNeed('need', s.id)}>{s.name}</button>)}
-          {certs.map(c => <button type="button" key={c.id} className="wf-chip" aria-pressed={pref.needCerts.includes(c.id)} onClick={() => toggleNeed('needCerts', c.id)}>◇ {c.name}</button>)}
+          {skills.map(s => <button type="button" key={s.id} className="wf-chip ui-focus" aria-pressed={pref.need.includes(s.id)} onClick={() => toggleNeed('need', s.id)}>{s.name}</button>)}
+          {certs.map(c => (
+            <button type="button" key={c.id} className="wf-chip ui-focus" aria-pressed={pref.needCerts.includes(c.id)} onClick={() => toggleNeed('needCerts', c.id)}>
+              <Award size={12} strokeWidth={2} aria-hidden="true" />
+              {c.name}
+            </button>
+          ))}
           {(pref.need.length > 0 || pref.needCerts.length > 0) && <Button variant="ghost" onClick={() => setPref({ need: [], needCerts: [] })}>{t('Clear')}</Button>}
         </div>
       )}
 
       <div key={pref.tab} className="wf-scroll wf-view">
         {list(wf.people).length === 0 ? (
-          <Empty title={t('No people yet')} action={can('people.edit') && <><Button variant="primary" onClick={add}>+ {t('Add person')}</Button><Button onClick={() => setImporting(true)}>{t('Import…')}</Button></>}>
+          <Empty title={t('No people yet')} action={can('people.edit') && <><Button variant="primary" onClick={add}><Plus size={15} strokeWidth={2} aria-hidden="true" />{t('Add person')}</Button><Button onClick={() => setImporting(true)}><Upload size={15} strokeWidth={2} aria-hidden="true" />{t('Import…')}</Button></>}>
             {t('Add operators one by one, or import them from Excel or CSV. They don’t need a login.')}
           </Empty>
         ) : pref.tab === 'list' ? (
@@ -93,12 +109,29 @@ export default function PeopleView() {
             <tbody>
               {people.map((p, i) => (
                 <FragmentRow key={p.id} header={pref.group && (i === 0 || people[i - 1].employment !== p.employment) ? (p.employment === 'consultant' ? t('Consultants') : t('Permanent employees')) : null} span={5}>
-                  <tr className="wf-rowbtn" onClick={() => open(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') open(p.id); }}>
-                    <td><span className="flex items-center gap-2"><Avatar person={p} /><span><strong>{displayName(p, settings.nicknameIn.people)}</strong>{p.nickname && <span className="block text-xs text-ink-3">{settings.nicknameIn.people ? p.name : `“${p.nickname}”`}</span>}</span></span></td>
+                  <tr
+                    className="wf-rowbtn ui-focus"
+                    onClick={() => open(p.id)}
+                    tabIndex={0}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        open(p.id);
+                      }
+                    }}
+                  >
+                    <td><span className="flex items-center gap-2.5"><Avatar person={p} /><span><strong>{displayName(p, settings.nicknameIn.people)}</strong>{p.nickname && <span className="block text-xs text-ink-3">{settings.nicknameIn.people ? p.name : `“${p.nickname}”`}</span>}</span></span></td>
                     <td>{wf.teams[p.teamId]?.name || '—'}</td>
                     <td><span className="flex items-center gap-2"><EmploymentMark person={p} mode="dot" />{p.employment === 'consultant' ? t('Consultant') : t('Permanent')}</span></td>
-                    <td>{skills.filter(s => wf.qualifications[p.id]?.skills?.[s.id]).map(s => s.name).join(', ') || '—'}</td>
-                    <td>{certs.map(c => { const st = certState(p.id, c); return st ? <Pill key={c.id} tone={st.tone} className="mr-1">{c.name}{st.tone !== 'ok' ? ` · ${st.text}` : ''}</Pill> : null; })}</td>
+                    <td className="text-xs text-ink-2">{skills.filter(s => wf.qualifications[p.id]?.skills?.[s.id]).map(s => s.name).join(', ') || '—'}</td>
+                    <td>
+                      <div className="flex flex-wrap gap-1">
+                        {certs.map(c => {
+                          const st = certState(p.id, c);
+                          return st ? <StatusBadge key={c.id} tone={st.tone}>{c.name}{st.tone !== 'ok' ? ` · ${st.text}` : ''}</StatusBadge> : null;
+                        })}
+                      </div>
+                    </td>
                   </tr>
                 </FragmentRow>
               ))}
@@ -107,15 +140,19 @@ export default function PeopleView() {
         ) : (
           <table className="wf-table mx">
             <thead>
-              <tr><th>{t('Name')}</th>{skills.map(s => <th key={s.id}>{s.name}</th>)}{certs.map(c => <th key={c.id}>◇ {c.name}</th>)}</tr>
+              <tr>
+                <th>{t('Name')}</th>
+                {skills.map(s => <th key={s.id}>{s.name}</th>)}
+                {certs.map(c => <th key={c.id}><span className="inline-flex items-center gap-1"><Award size={12} strokeWidth={2} aria-hidden="true" />{c.name}</span></th>)}
+              </tr>
             </thead>
             <tbody>
               {people.map((p, i) => (
                 <FragmentRow key={p.id} header={pref.group && (i === 0 || people[i - 1].employment !== p.employment) ? (p.employment === 'consultant' ? t('Consultants') : t('Permanent employees')) : null} span={1 + skills.length + certs.length}>
                   <tr>
-                    <td><button type="button" className="ui-focus flex items-center gap-2 text-left" onClick={() => open(p.id)}><Avatar person={p} size={22} />{p.name}<EmploymentMark person={p} mode={settings.employmentIndicator} /></button></td>
+                    <td><button type="button" className="ui-focus flex items-center gap-2 rounded-control px-1 py-0.5 text-left" onClick={() => open(p.id)}><Avatar person={p} size={22} /><span>{p.name}</span><EmploymentMark person={p} mode={settings.employmentIndicator} /></button></td>
                     {skills.map(s => <td key={s.id}><LevelCell personId={p.id} skill={s} /></td>)}
-                    {certs.map(c => { const st = certState(p.id, c); return <td key={c.id}>{st ? <Pill tone={st.tone}>{st.text}</Pill> : <span className="text-ink-3">–</span>}</td>; })}
+                    {certs.map(c => { const st = certState(p.id, c); return <td key={c.id}>{st ? <StatusBadge tone={st.tone}>{st.text}</StatusBadge> : <span className="text-ink-3">–</span>}</td>; })}
                   </tr>
                 </FragmentRow>
               ))}

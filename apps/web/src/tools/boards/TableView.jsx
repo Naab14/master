@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as api from '../../api';
 import { useI18n } from '../../i18n';
 import { Confirm } from '../../workforce/ui';
+import { contrastInk } from '../../ui';
 import { usePopover } from './popover-context';
 import { statusColumn } from './util';
 import Avatar from './Avatar';
@@ -84,7 +85,7 @@ export default function TableView({ board, search, updateBoard }) {
               <input
                 defaultValue={group.title}
                 aria-label={t('Group name')}
-                className="tl-inline w-36 min-w-0 px-1 text-sm font-bold sm:w-56"
+                className="tl-inline w-36 min-w-0 px-1 text-sm font-bold md:w-56"
                 style={{ color: group.color }}
                 onBlur={e => {
                   const v = e.target.value.trim();
@@ -240,18 +241,24 @@ function Cell({ board, item, col, setItem }) {
 
   if (col.type === 'status') {
     const def = (col.labels || []).find(l => l.label === value);
+    const bg = def ? def.color : 'var(--idle-bg)';
+    const fg = def ? contrastInk(def.color, '#FFFFFF') : 'var(--idle-fg)';
     return (
       <button
         type="button"
-        className="tl-status"
-        style={{ background: def ? def.color : 'var(--ink-3)' }}
+        className="tl-status ui-focus"
+        style={{ background: bg, color: fg }}
         aria-label={`${col.title}: ${value || t('No status')}`}
         onClick={e => openPopover(e, (
           <>
             {(col.labels || []).map(l => (
-              <button key={l.label} type="button" className="tl-status"
-                style={{ background: l.color }}
-                onClick={() => { commit(l.label); closePopover(); }}>
+              <button
+                key={l.label}
+                type="button"
+                className="tl-status ui-focus"
+                style={{ background: l.color, color: contrastInk(l.color, '#FFFFFF') }}
+                onClick={() => { commit(l.label); closePopover(); }}
+              >
                 {l.label}
               </button>
             ))}

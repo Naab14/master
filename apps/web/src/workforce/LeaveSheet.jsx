@@ -2,7 +2,7 @@
  * deciding: new gaps, who is qualified to step in, and whether moving them
  * opens a gap on their own shift. The manager decides; nothing is blocked. */
 import { useMemo, useState } from 'react';
-import { Button, Checkbox, Pill } from '../ui';
+import { Banner, Button, Checkbox, StatusBadge } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
 import { useAbsences, useReasons } from './derive';
@@ -56,20 +56,24 @@ export default function LeaveSheet({ personId: initialPerson = '', date, onClose
               {t('{n} scheduled shifts in the period.', { n: workDays.length })}
               {already.length > 0 && ` ${t('{n} of the days already have an absence recorded.', { n: already.length })}`}
             </p>
-            {workDays.length > 0 && impact.gapDays === 0 && <p className="rounded-control bg-ok-bg px-3 py-2 text-sm font-semibold text-ok-fg">{t('No new gaps: every requirement can still be met.')}</p>}
+            {workDays.length > 0 && impact.gapDays === 0 && (
+              <Banner tone="ok" className="font-semibold">
+                {t('No new gaps: every requirement can still be met.')}
+              </Banner>
+            )}
             <ul className="flex flex-col gap-2">
               {impact.days.filter(d => d.gaps.length).map(d => (
-                <li key={d.date} className="rounded-control border border-line px-3 py-2">
+                <li key={d.date} className="rounded-control border border-line px-3 py-2.5">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <strong>{fmt.date(d.date, 'weekday')} {fmt.date(d.date)}</strong><span className="text-ink-3">{wf.shiftTypes[d.shiftTypeId]?.name}</span>
-                    <span className="flex-1" /><Pill tone={d.after === 'short' ? 'bad' : 'warn'}>{d.after === 'short' ? t('Short') : t('Possible, with risks')}</Pill>
+                    <span className="flex-1" /><StatusBadge tone={d.after === 'short' ? 'bad' : 'warn'}>{d.after === 'short' ? t('Short') : t('Possible, with risks')}</StatusBadge>
                   </div>
                   {d.gaps.map(g => {
                     const free = g.replacements.filter(r => !r.opensGap);
                     const costly = g.replacements.filter(r => r.opensGap);
                     return (
                       <div key={g.reqId} className="mt-1 text-xs">
-                        <span className="font-semibold text-bad-fg">{reqLabel(wf, g.req)}: {g.filled}/{g.required}</span>
+                        <span className="font-semibold text-bad-fg">{reqLabel(wf, g.req)}: <span className="font-mono tabular-nums">{g.filled}/{g.required}</span></span>
                         {g.replacements.length === 0 && <span className="text-ink-2"> · {t('no qualified replacement')}</span>}
                         {free.length > 0 && <p className="text-ink-2">{t('Could step in without opening a gap')}: {free.slice(0, 8).map(r => `${name(r.personId)} (${r.from ? wf.shiftTypes[r.from]?.name : t('day off')})`).join(', ')}{free.length > 8 ? ` +${free.length - 8}` : ''}</p>}
                         {costly.length > 0 && <p className="text-warn-fg">{t('Qualified, but moving them opens a gap on their own shift')}: {costly.slice(0, 6).map(r => `${name(r.personId)} (${wf.shiftTypes[r.from]?.name})`).join(', ')}</p>}

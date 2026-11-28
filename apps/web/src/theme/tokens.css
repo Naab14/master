@@ -1,10 +1,10 @@
-/* ── Design tokens: Calm, Arcade, Night shift ────────────────────────────────
- * Spec: docs/design/HANDOVER.md and docs/design/mockups (Foundations, Team).
- * The three themes share every layout; only these values change. A theme is
- * active when <html data-theme="calm|arcade|night"> is set.
+/* ── Design tokens: Calm, Night, Arcade, Pop ─────────────────────────────────
+ * Four WCAG 2.1 AA contrast-verified themes sharing one layout system.
+ * Active when <html data-theme="calm|night|arcade|pop"> is set (:root defaults
+ * to Calm so unattributed roots and unit tests always resolve every token).
  *
- * Rule: green/amber/red mean coverage and work status only. Leave is blue
- * (solid approved, dashed pending, grey draft, dotted requested).
+ * Semantic rule: green/amber/red communicate coverage and work status only.
+ * Leave is blue (solid approved, dashed pending, grey draft, dotted requested).
  */
 
 :root {
@@ -18,163 +18,274 @@
   --space-12: 48px;
   --touch: 44px;
 
-  /* Type scale */
-  --text-title: 2.25rem;   /* page title, display font */
-  --text-section: 1.125rem;
-  --text-body: 0.875rem;
-  --text-label: 0.75rem;
+  /* Self-hosted variable fonts (loaded in src/main.jsx via @fontsource-variable/*) */
+  --font-ui: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --display-weight: 650;
+  --display-tracking: -0.025em;
 
-  --motion-fast: 120ms;
-  --motion: 200ms;
-  --ease: cubic-bezier(.2, .7, .3, 1);
+  /* Type scale */
+  --text-title: 1.375rem;   /* 22px desktop, 18px mobile */
+  --text-section: 0.9375rem; /* 15px */
+  --text-body: 0.875rem;     /* 14px */
+  --text-sm: 0.8125rem;      /* 13px */
+  --text-label: 0.75rem;     /* 12px */
+  --text-micro: 0.6875rem;   /* 11px */
+  --text-kpi: 1.75rem;       /* 28px */
+
+  /* Z-index layers */
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-nav: 30;
+  --z-popover: 50;
+  --z-sheet: 100;
+  --z-dialog: 120;
+  --z-toast: 200;
+  --z-drag: 300;
+
+  /* Motion tokens (120–280ms; legacy --motion* aliases kept for workforce/tools CSS) */
+  --dur-instant: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 210ms;
+  --dur-slow: 280ms;
+  --motion-fast: var(--dur-fast);
+  --motion: var(--dur-base);
+  --motion-slow: var(--dur-slow);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-standard: cubic-bezier(.2, .8, .2, 1);
+  --ease: var(--ease-standard);
+
+  /* Theme-safe hatch pattern & border width */
+  --pattern-hatch: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ink) 12%, transparent) 0 3px,
+    transparent 3px 7px
+  );
+  --panel-border-width: 1px;
 }
 
-/* ── Calm: light, Notion-like (default) ───────────────────────────────────── */
+/* ── Calm: warm paper light (default) ─────────────────────────────────────── */
+:root,
 [data-theme='calm'] {
   color-scheme: light;
-  --legacy-accent: #2563C9;   /* old --accent: tools put white text on it */
-  --surface-ground: #FBFBFA;
-  --surface-sidebar: #F6F5F3;
+  --legacy-accent: #1D5CC6;   /* old --accent: legacy tools place #fff text on it */
+
+  --surface-ground: #F8F8F6;
+  --surface-sidebar: #F1F0EC;
   --surface-panel: #FFFFFF;
-  --surface-soft: #EFEEEB;
-  --line: #E8E7E4;
-  --line-strong: #D6D5D1;
-  --ink: #2C2B28;
-  --ink-2: #55544F;
-  --ink-3: #6B6A64;
-  --focus: #2563C9;
+  --surface-elevated: #FFFFFF;
+  --surface-soft: #EAE9E4;
+  --surface-hover: #F1F0EC;
+
+  --line: #E3E2DC;
+  --line-strong: #C9C7BF;
+
+  --ink: #1C1B18;
+  --ink-2: #4C4B46;
+  --ink-3: #62615A;
+
+  --focus: #1D5CC6;
   --on-focus: #FFFFFF;
-  --primary: #2C2B28;          /* primary button fill */
+  --primary: #1C1B18;
   --on-primary: #FFFFFF;
 
-  --font-ui: Inter, 'Segoe UI', system-ui, sans-serif;
-  --font-display: Newsreader, Georgia, serif;
-  --display-weight: 500;
-  --display-tracking: -0.01em;
-  --radius-pill: 5px;
+  --radius-pill: 6px;
   --radius-control: 8px;
   --radius-panel: 12px;
-  --shadow-panel: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(44,43,40,.08);
+  --radius-sheet: 16px;
+  --shadow-panel: 0 1px 2px rgba(28, 27, 24, .05), 0 6px 20px rgba(28, 27, 24, .06);
+  --shadow-elevated: 0 4px 16px rgba(28, 27, 24, .10), 0 1px 3px rgba(28, 27, 24, .06);
+  --backdrop: rgba(28, 27, 24, .34);
 
-  --ok-bg: #DDF0E3;    --ok-fg: #1F6B3E;    --ok-solid: #2F8A55;
-  --warn-bg: #FBEACB;  --warn-fg: #8A4B00;  --warn-solid: #E5A23A;
-  --bad-bg: #F9DAD6;   --bad-fg: #A3271C;   --bad-solid: #D2483C;
-  --idle-bg: #ECEBE8;  --idle-fg: #55544F;
+  --ok-bg: #DCF2E5;    --ok-fg: #145732;    --ok-solid: #1D7544;    --on-ok-solid: #FFFFFF;
+  --warn-bg: #FBEACA;  --warn-fg: #7A4100;  --warn-solid: #B05B00;  --on-warn-solid: #FFFFFF;
+  --bad-bg: #FCDAD5;   --bad-fg: #9A1F17;   --bad-solid: #C43127;   --on-bad-solid: #FFFFFF;
+  --idle-bg: #EAE9E4;  --idle-fg: #4C4B46;
 
-  --leave-approved-bg: #3B6FD4;  --leave-approved-fg: #FFFFFF;
-  --leave-pending-bg: #EAF1FC;   --leave-pending-fg: #1F55A8;  --leave-pending-edge: #3B6FD4;
-  --leave-draft-bg: #E4E3DF;     --leave-draft-fg: #55544F;
-  --leave-requested-bg: #FFFFFF; --leave-requested-fg: #55544F; --leave-requested-edge: #8E8D88;
+  --leave-approved-bg: #2A5EC2;  --leave-approved-fg: #FFFFFF;
+  --leave-pending-bg: #E6EFFC;   --leave-pending-fg: #19489A;  --leave-pending-edge: #2A5EC2;
+  --leave-draft-bg: #E4E3DD;     --leave-draft-fg: #4C4B46;
+  --leave-requested-bg: #FFFFFF; --leave-requested-fg: #4C4B46; --leave-requested-edge: #75746C;
 
-  --cat-safety: #C2412D;
-  --cat-quality: #2563C9;
-  --cat-delivery: #2F8A55;
-  --cat-cost: #8A6A00;
-  --cat-people: #7A4BC2;
+  --cat-safety: #B83227;
+  --cat-quality: #1D5CC6;
+  --cat-delivery: #1D7544;
+  --cat-cost: #8A5600;
+  --cat-people: #6C43B0;
 
-  --holiday-tint: rgba(44,43,40,.04);
-  --holiday-ink: #6B6A64;
+  --holiday-tint: rgba(28, 27, 24, .04);
+  --holiday-ink: #62615A;
 }
 
-/* ── Arcade: dark slate game menu ─────────────────────────────────────────── */
-[data-theme='arcade'] {
-  color-scheme: dark;
-  --legacy-accent: #3A7CA5;   /* old --accent: tools put white text on it */
-  --surface-ground: #1B262D;
-  --surface-sidebar: #161F25;
-  --surface-panel: #22313A;
-  --surface-soft: #2B3D47;
-  --line: #3E5F6C;
-  --line-strong: #5A7D8A;
-  --ink: #E9EEF0;
-  --ink-2: #C3D1D7;
-  --ink-3: #A3B6BF;
-  --focus: #E8C26A;
-  --on-focus: #1B262D;
-  --primary: #E8C26A;
-  --on-primary: #1B262D;
-
-  --font-ui: Archivo, Tahoma, sans-serif;
-  --font-display: Archivo, Tahoma, sans-serif;
-  --display-weight: 800;
-  --display-tracking: -0.03em;
-  --radius-pill: 2px;
-  --radius-control: 2px;
-  --radius-panel: 2px;
-  --shadow-panel: 0 0 0 1px rgba(0,0,0,.4), 0 16px 30px rgba(0,0,0,.35);
-
-  --ok-bg: rgba(98,213,142,.16);   --ok-fg: #62D58E;   --ok-solid: #62D58E;
-  --warn-bg: rgba(242,176,74,.16); --warn-fg: #F2B04A; --warn-solid: #F2B04A;
-  --bad-bg: rgba(255,127,112,.16); --bad-fg: #FF9A8C;  --bad-solid: #FF7F70;
-  --idle-bg: rgba(255,255,255,.08); --idle-fg: #C3D1D7;
-
-  --leave-approved-bg: #6FA3F7;  --leave-approved-fg: #0E1B2E;
-  --leave-pending-bg: rgba(111,163,247,.16); --leave-pending-fg: #A9C8FB; --leave-pending-edge: #6FA3F7;
-  --leave-draft-bg: rgba(255,255,255,.12);   --leave-draft-fg: #C3D1D7;
-  --leave-requested-bg: transparent; --leave-requested-fg: #C3D1D7; --leave-requested-edge: #8FB6C4;
-
-  --cat-safety: #FF7F70;
-  --cat-quality: #6FA3F7;
-  --cat-delivery: #62D58E;
-  --cat-cost: #E8C26A;
-  --cat-people: #C3A6FF;
-
-  --holiday-tint: rgba(255,255,255,.04);
-  --holiday-ink: #A3B6BF;
-}
-
-/* ── Night shift: deep purple ─────────────────────────────────────────────── */
+/* ── Night: warm low-glare graphite dark (zero purple) ────────────────────── */
 [data-theme='night'] {
   color-scheme: dark;
-  --legacy-accent: #7357E0;   /* old --accent: tools put white text on it */
-  --surface-ground: #17142B;
-  --surface-sidebar: #1B1533;
-  --surface-panel: #211C3B;
-  --surface-soft: #2A2449;
-  --line: rgba(196,182,255,.25);
-  --line-strong: rgba(196,182,255,.45);
-  --ink: #F6F2E8;
-  --ink-2: #D9D3EC;
-  --ink-3: #B4ACD2;
-  --focus: #B9A6FF;
-  --on-focus: #17142B;
-  --primary: #B9A6FF;
-  --on-primary: #17142B;
+  --legacy-accent: #3B6FD4;   /* old --accent: legacy tools place #fff text on it */
 
-  --font-ui: 'Nunito Sans', system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque', 'Nunito Sans', sans-serif;
-  --display-weight: 800;
-  --display-tracking: -0.03em;
-  --radius-pill: 999px;
-  --radius-control: 12px;
-  --radius-panel: 22px;
-  --shadow-panel: 0 18px 40px rgba(0,0,0,.35);
+  --surface-ground: #111214;
+  --surface-sidebar: #0C0D0F;
+  --surface-panel: #181A1E;
+  --surface-elevated: #202329;
+  --surface-soft: #22252B;
+  --surface-hover: #282C34;
 
-  --ok-bg: rgba(110,224,166,.16);  --ok-fg: #6EE0A6;  --ok-solid: #6EE0A6;
-  --warn-bg: rgba(255,194,102,.18); --warn-fg: #FFC266; --warn-solid: #FFC266;
-  --bad-bg: rgba(255,138,128,.18); --bad-fg: #FF8A80; --bad-solid: #FF8A80;
-  --idle-bg: rgba(255,255,255,.1); --idle-fg: #D9D3EC;
+  --line: #2B2F37;
+  --line-strong: #3E4450;
 
-  --leave-approved-bg: #8FB0FF;  --leave-approved-fg: #17142B;
-  --leave-pending-bg: rgba(143,176,255,.16); --leave-pending-fg: #BFD0FF; --leave-pending-edge: #8FB0FF;
-  --leave-draft-bg: rgba(255,255,255,.12);   --leave-draft-fg: #D9D3EC;
-  --leave-requested-bg: transparent; --leave-requested-fg: #D9D3EC; --leave-requested-edge: #B4ACD2;
+  --ink: #EDEBE6;
+  --ink-2: #C2C0BA;
+  --ink-3: #A2A09A;
 
-  --cat-safety: #FF8A80;
-  --cat-quality: #8FB0FF;
-  --cat-delivery: #6EE0A6;
-  --cat-cost: #FFE08A;
-  --cat-people: #FF8FB8;
+  --focus: #6CA6F8;
+  --on-focus: #0D1524;
+  --primary: #EDEBE6;
+  --on-primary: #111214;
 
-  --holiday-tint: rgba(255,255,255,.04);
-  --holiday-ink: #B4ACD2;
+  --radius-pill: 6px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-sheet: 16px;
+  --shadow-panel: 0 1px 3px rgba(0, 0, 0, .38), 0 10px 28px rgba(0, 0, 0, .32);
+  --shadow-elevated: 0 8px 28px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .05);
+  --backdrop: rgba(0, 0, 0, .62);
+
+  --ok-bg: rgba(88, 208, 139, .16);   --ok-fg: #6FE09F;   --ok-solid: #3DB870;   --on-ok-solid: #081A10;
+  --warn-bg: rgba(242, 177, 78, .16); --warn-fg: #F7C06A; --warn-solid: #E6A23C; --on-warn-solid: #1E1200;
+  --bad-bg: rgba(242, 120, 109, .16); --bad-fg: #FFA399;  --bad-solid: #E86358;  --on-bad-solid: #1F0604;
+  --idle-bg: #282C33;                 --idle-fg: #C2C0BA;
+
+  --leave-approved-bg: #70A4F5;               --leave-approved-fg: #0B1628;
+  --leave-pending-bg: rgba(112, 164, 245, .16); --leave-pending-fg: #A8CAFA; --leave-pending-edge: #70A4F5;
+  --leave-draft-bg: rgba(255, 255, 255, .10); --leave-draft-fg: #C2C0BA;
+  --leave-requested-bg: transparent;          --leave-requested-fg: #C2C0BA; --leave-requested-edge: #9A9892;
+
+  --cat-safety: #F2786D;
+  --cat-quality: #70A4F5;
+  --cat-delivery: #6FE09F;
+  --cat-cost: #F2B14E;
+  --cat-people: #E590AC;
+
+  --holiday-tint: rgba(255, 255, 255, .04);
+  --holiday-ink: #A2A09A;
 }
 
-/* ── Legacy names ─────────────────────────────────────────────────────────────
- * The tools still read the old variable names. Inside a new theme they point
- * at the tokens above, so existing screens take the theme without edits.
- */
-[data-theme='calm'], [data-theme='arcade'], [data-theme='night'] {
+/* ── Arcade: maritime slate + brass dark ──────────────────────────────────── */
+[data-theme='arcade'] {
+  color-scheme: dark;
+  --legacy-accent: #2C6C94;   /* old --accent: legacy tools place #fff text on it */
+
+  --surface-ground: #141E24;
+  --surface-sidebar: #0F171C;
+  --surface-panel: #1B2830;
+  --surface-elevated: #22323C;
+  --surface-soft: #24343E;
+  --surface-hover: #2A3D49;
+
+  --line: #2F4754;
+  --line-strong: #49697A;
+
+  --ink: #EAF0F2;
+  --ink-2: #C1D2DA;
+  --ink-3: #9BB5C1;
+
+  --focus: #E8C26A;
+  --on-focus: #141E24;
+  --primary: #E8C26A;
+  --on-primary: #141E24;
+
+  --display-weight: 700;
+  --display-tracking: -0.02em;
+  --radius-pill: 3px;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --radius-sheet: 12px;
+  --shadow-panel: 0 0 0 1px rgba(0, 0, 0, .35), 0 10px 24px rgba(0, 0, 0, .35);
+  --shadow-elevated: 0 8px 24px rgba(0, 0, 0, .50), 0 0 0 1px rgba(232, 194, 106, .14);
+  --backdrop: rgba(7, 13, 17, .64);
+
+  --ok-bg: rgba(91, 212, 139, .16);   --ok-fg: #72E09D;   --ok-solid: #42BE74;   --on-ok-solid: #081B10;
+  --warn-bg: rgba(244, 169, 73, .16); --warn-fg: #F8BD6E; --warn-solid: #E59C38; --on-warn-solid: #1F1300;
+  --bad-bg: rgba(255, 123, 107, .16); --bad-fg: #FFACA2;  --bad-solid: #ED6456;  --on-bad-solid: #1F0604;
+  --idle-bg: #2A3C47;                 --idle-fg: #C1D2DA;
+
+  --leave-approved-bg: #6FA5F7;                 --leave-approved-fg: #0B182C;
+  --leave-pending-bg: rgba(111, 165, 247, .16); --leave-pending-fg: #A9C8FB; --leave-pending-edge: #6FA5F7;
+  --leave-draft-bg: rgba(255, 255, 255, .10);   --leave-draft-fg: #C1D2DA;
+  --leave-requested-bg: transparent;            --leave-requested-fg: #C1D2DA; --leave-requested-edge: #8FB6C4;
+
+  --cat-safety: #FF887A;
+  --cat-quality: #6FA5F7;
+  --cat-delivery: #72E09D;
+  --cat-cost: #E8C26A;
+  --cat-people: #D9A7E8;
+
+  --holiday-tint: rgba(255, 255, 255, .04);
+  --holiday-ink: #9BB5C1;
+}
+
+/* ── Pop: tactile warm paper + ink + cobalt light ─────────────────────────── */
+[data-theme='pop'] {
+  color-scheme: light;
+  --legacy-accent: #1E56C8;   /* old --accent: legacy tools place #fff text on it */
+
+  --surface-ground: #FBF7EE;
+  --surface-sidebar: #F3ECDD;
+  --surface-panel: #FFFDF8;
+  --surface-elevated: #FFFFFF;
+  --surface-soft: #EFE7D6;
+  --surface-hover: #F5EEDD;
+
+  --line: #DDD3BD;
+  --line-strong: #1B1A17;
+
+  --ink: #1B1A17;
+  --ink-2: #46433C;
+  --ink-3: #5F5B52;
+
+  --focus: #1E56C8;
+  --on-focus: #FFFFFF;
+  --primary: #1E56C8;
+  --on-primary: #FFFFFF;
+
+  --display-weight: 750;
+  --display-tracking: -0.03em;
+  --panel-border-width: 1.5px;
+  --radius-pill: 999px;
+  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-sheet: 20px;
+  --shadow-panel: 2px 2px 0 var(--line-strong);
+  --shadow-elevated: 3px 3px 0 var(--line-strong);
+  --backdrop: rgba(27, 26, 23, .38);
+
+  --ok-bg: #D4F3DF;    --ok-fg: #105730;    --ok-solid: #197643;    --on-ok-solid: #FFFFFF;
+  --warn-bg: #FDE8BA;  --warn-fg: #7A3E00;  --warn-solid: #B05B00;  --on-warn-solid: #FFFFFF;
+  --bad-bg: #FDD6CF;   --bad-fg: #9A1B14;   --bad-solid: #C82E24;   --on-bad-solid: #FFFFFF;
+  --idle-bg: #ECE4D3;  --idle-fg: #46433C;
+
+  --leave-approved-bg: #1E56C8;  --leave-approved-fg: #FFFFFF;
+  --leave-pending-bg: #E2ECFD;   --leave-pending-fg: #15439E;  --leave-pending-edge: #1E56C8;
+  --leave-draft-bg: #E8DFCC;     --leave-draft-fg: #46433C;
+  --leave-requested-bg: #FFFDF8; --leave-requested-fg: #46433C; --leave-requested-edge: #706B60;
+
+  --cat-safety: #C42B22;
+  --cat-quality: #1E56C8;
+  --cat-delivery: #197643;
+  --cat-cost: #8A5200;
+  --cat-people: #703DB8;
+
+  --holiday-tint: rgba(27, 26, 23, .04);
+  --holiday-ink: #5F5B52;
+}
+
+/* ── Temporary legacy aliases (retired in M5 once Dashboard & Vacations migrate) ─ */
+:root,
+[data-theme='calm'],
+[data-theme='night'],
+[data-theme='arcade'],
+[data-theme='pop'] {
   --bg-primary: var(--surface-ground);
   --bg-secondary: var(--surface-soft);
   --bg-panel: var(--surface-panel);
@@ -186,7 +297,7 @@
   --border: var(--line);
   --border-radius: var(--radius-panel);
   --shadow-lg: var(--shadow-panel);
-  --shadow-xl: var(--shadow-panel);
+  --shadow-xl: var(--shadow-elevated);
   --font-body: var(--font-ui);
   --font-heading: var(--font-display);
   --topbar-bg: var(--surface-sidebar);
@@ -205,15 +316,25 @@
   --approved-fg: var(--leave-approved-fg);
   --requested-fg: var(--leave-requested-fg);
 
-  /* The tools draw coverage numbers as text, so use the text shades */
   --coverage-green: var(--ok-fg);
   --coverage-yellow: var(--warn-fg);
   --coverage-red: var(--bad-fg);
 
-  /* Holidays stay quiet: a faint tint, never louder than a coverage gap */
   --holiday-bg: var(--holiday-tint);
   --holiday-border: var(--line-strong);
   --holiday-text: var(--holiday-ink);
   --holiday-stripe-color: var(--holiday-tint);
   --holiday-pattern: var(--holiday-tint);
+}
+
+/* ── Global reduced motion (covers every screen, portal, sheet & tooltip) ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }
