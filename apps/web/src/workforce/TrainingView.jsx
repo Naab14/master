@@ -1,7 +1,8 @@
 /* Training planning: where each team is thin, planned training with a
  * trainer and progress, and certificates about to expire. */
 import { useMemo, useState } from 'react';
-import { Button, Pill } from '../ui';
+import { Plus } from 'lucide-react';
+import { Button, ProgressBar, StatusBadge } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
 import { Collapsible, Empty, Field, Input, PageHeader, Select, Sheet } from './ui';
@@ -28,7 +29,14 @@ export default function TrainingView() {
   if (!list(wf.people).length) return <div className="wf-page"><PageHeader title={t('Training')} /><Empty title={t('No people yet')}>{t('Add people and shift patterns in Setup, or load the demo plant there to look around.')}</Empty></div>;
   return (
     <div className="wf-page">
-      <PageHeader title={t('Training')}>{canEdit && <Button variant="primary" onClick={() => setForm(blank())}>+ {t('Plan training')}</Button>}</PageHeader>
+      <PageHeader title={t('Training')}>
+        {canEdit && (
+          <Button variant="primary" onClick={() => setForm(blank())}>
+            <Plus size={15} strokeWidth={2} aria-hidden="true" />
+            {t('Plan training')}
+          </Button>
+        )}
+      </PageHeader>
       <div className="wf-scroll"><div className="wf-body">
         <p className="text-xs text-ink-3">{t('A visual planning aid. Formal assessment, sign-off and the official GMP training record stay in the company system.')}</p>
 
@@ -37,12 +45,33 @@ export default function TrainingView() {
             <div className="overflow-x-auto"><table className="wf-table">
               <thead><tr><th>{t('Person')}</th><th>{t('Competency')}</th><th>{t('Target level')}</th><th>{t('Trainer')}</th><th>{t('Period')}</th><th>{t('Progress')}</th><th>{t('Status')}</th></tr></thead>
               <tbody>{trainings.map(x => (
-                <tr key={x.id} className="wf-rowbtn" tabIndex={0} onClick={() => setForm(x)} onKeyDown={e => { if (e.key === 'Enter') setForm(x); }}>
-                  <td>{name(x.personId)}</td><td>{wf.skills[x.skillId]?.name || '—'}</td><td>{fmt.name(levels.find(l => l.id === x.targetLevelId)?.name)}</td>
+                <tr
+                  key={x.id}
+                  className="wf-rowbtn ui-focus"
+                  tabIndex={0}
+                  onClick={() => setForm(x)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setForm(x);
+                    }
+                  }}
+                >
+                  <td className="font-medium">{name(x.personId)}</td>
+                  <td>{wf.skills[x.skillId]?.name || '—'}</td>
+                  <td>{fmt.name(levels.find(l => l.id === x.targetLevelId)?.name)}</td>
                   <td>{x.trainerId ? name(x.trainerId) : <span className="text-warn-fg">{t('No trainer yet')}</span>}</td>
-                  <td>{fmt.date(x.from)}{x.to ? ` – ${fmt.date(x.to)}` : ''}</td>
-                  <td><progress max="100" value={x.progress || 0} aria-label={t('Progress')} /> {x.progress || 0}%</td>
-                  <td><Pill tone={x.status === 'done' ? 'ok' : x.status === 'ongoing' ? 'warn' : 'idle'}>{statusLabel[x.status]}</Pill></td>
+                  <td className="font-mono text-xs tabular-nums">{fmt.date(x.from)}{x.to ? ` – ${fmt.date(x.to)}` : ''}</td>
+                  <td className="min-w-[130px]">
+                    <ProgressBar
+                      value={x.progress || 0}
+                      max={100}
+                      tone={x.status === 'done' ? 'ok' : x.status === 'ongoing' ? 'warn' : 'primary'}
+                      label={t('Progress')}
+                      showValue
+                    />
+                  </td>
+                  <td><StatusBadge tone={x.status === 'done' ? 'ok' : x.status === 'ongoing' ? 'warn' : 'idle'}>{statusLabel[x.status]}</StatusBadge></td>
                 </tr>
               ))}</tbody>
             </table></div>
@@ -56,12 +85,12 @@ export default function TrainingView() {
               <thead><tr><th>{t('Team')}</th><th>{t('Competency')}</th><th className="num">{t('Qualified')}</th><th className="num">{t('Needed')}</th><th>{t('Margin')}</th><th>{t('Training that would help')}</th></tr></thead>
               <tbody>{gaps.filter(g => g.status !== 'met').concat(gaps.filter(g => g.status === 'met')).slice(0, 40).map(g => (
                 <tr key={g.teamId + g.skillId}>
-                  <td>{wf.teams[g.teamId]?.name}</td><td>{wf.skills[g.skillId]?.name}</td><td className="num">{g.qualified}</td><td className="num">{g.required}</td>
-                  <td><Pill tone={STATUS_TONE[g.status]}>{g.status === 'short' ? t('{n} short', { n: -g.margin }) : g.status === 'risk' ? t('No margin') : `+${g.margin}`}</Pill></td>
+                  <td>{wf.teams[g.teamId]?.name}</td><td>{wf.skills[g.skillId]?.name}</td><td className="num font-mono">{g.qualified}</td><td className="num font-mono">{g.required}</td>
+                  <td><StatusBadge tone={STATUS_TONE[g.status]}>{g.status === 'short' ? t('{n} short', { n: -g.margin }) : g.status === 'risk' ? t('No margin') : `+${g.margin}`}</StatusBadge></td>
                   <td className="text-xs">
                     {g.status === 'met' ? '' : g.planned ? t('{n} planned', { n: g.planned }) + ' · ' : ''}
                     {g.status !== 'met' && g.candidates.slice(0, 3).map(id => (
-                      canEdit ? <button type="button" key={id} className="wf-chip mr-1" onClick={() => setForm(blank(id, g.skillId))}>+ {name(id)}{g.inTraining.includes(id) ? ` (${t('started')})` : ''}</button> : <span key={id} className="mr-2">{name(id)}</span>
+                      canEdit ? <button type="button" key={id} className="wf-chip ui-focus mr-1" onClick={() => setForm(blank(id, g.skillId))}>+ {name(id)}{g.inTraining.includes(id) ? ` (${t('started')})` : ''}</button> : <span key={id} className="mr-2">{name(id)}</span>
                     ))}
                   </td>
                 </tr>
@@ -72,8 +101,11 @@ export default function TrainingView() {
 
         <Collapsible id="tr-certs" title={`${t('Certificates expiring within 90 days')} · ${expiring.length}`}>
           {expiring.length === 0 ? <p className="text-sm text-ink-3">{t('None.')}</p> : (
-            <ul className="flex flex-col gap-1 text-sm">{expiring.map(c => (
-              <li key={c.personId + c.certId} className="flex flex-wrap items-center gap-2"><Pill tone={c.expired ? 'bad' : 'warn'}>{fmt.date(c.expires, 'full')}</Pill>{name(c.personId)} · {wf.certs[c.certId].name}{c.expired ? ` · ${t('Expired')}` : ''}</li>
+            <ul className="flex flex-col gap-1.5 text-sm">{expiring.map(c => (
+              <li key={c.personId + c.certId} className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={c.expired ? 'bad' : 'warn'}><span className="font-mono">{fmt.date(c.expires, 'full')}</span></StatusBadge>
+                <span>{name(c.personId)} · {wf.certs[c.certId].name}{c.expired ? ` · ${t('Expired')}` : ''}</span>
+              </li>
             ))}</ul>
           )}
         </Collapsible>
@@ -81,7 +113,6 @@ export default function TrainingView() {
       {form && <TrainingForm value={form} onClose={() => setForm(null)} exists={!!wf.trainings[form.id]} />}
     </div>
   );
-
 }
 
 function TrainingForm({ value, onClose, exists }) {

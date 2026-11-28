@@ -2,7 +2,8 @@
  * deviations from the schedule before time is approved in the other system.
  * Nothing is approved or locked here; every change is logged. */
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Pill, Segmented } from '../ui';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Banner, Button, LeaveBadge, Pill, Segmented, StatusBadge } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
 import { useReasons } from './derive';
@@ -82,16 +83,16 @@ export default function AttendanceView() {
       <div className="wf-toolbar">
         {pref.tab === 'day' ? (
           <>
-            <Button icon aria-label={t('Previous day')} onClick={() => setDate(addDays(date, -1))}>‹</Button>
+            <Button icon aria-label={t('Previous day')} onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={16} strokeWidth={2} aria-hidden="true" /></Button>
             <Input type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} aria-label={t('Date')} />
-            <Button icon aria-label={t('Next day')} onClick={() => setDate(addDays(date, 1))}>›</Button>
+            <Button icon aria-label={t('Next day')} onClick={() => setDate(addDays(date, 1))}><ChevronRight size={16} strokeWidth={2} aria-hidden="true" /></Button>
             <Button onClick={() => setDate(today)}>{t('Today')}</Button>
           </>
         ) : (
           <>
-            <Button icon aria-label={t('Previous month')} onClick={() => setPref({ month: addMonths(monthFrom, -1).slice(0, 7) })}>‹</Button>
+            <Button icon aria-label={t('Previous month')} onClick={() => setPref({ month: addMonths(monthFrom, -1).slice(0, 7) })}><ChevronLeft size={16} strokeWidth={2} aria-hidden="true" /></Button>
             <Input type="month" value={pref.month} onChange={e => e.target.value && setPref({ month: e.target.value })} aria-label={t('Month')} />
-            <Button icon aria-label={t('Next month')} onClick={() => setPref({ month: addMonths(monthFrom, 1).slice(0, 7) })}>›</Button>
+            <Button icon aria-label={t('Next month')} onClick={() => setPref({ month: addMonths(monthFrom, 1).slice(0, 7) })}><ChevronRight size={16} strokeWidth={2} aria-hidden="true" /></Button>
           </>
         )}
         <Select value={pref.team} onChange={e => setPref({ team: e.target.value })} aria-label={t('Team')}>
@@ -100,7 +101,7 @@ export default function AttendanceView() {
         <Select value={pref.emp} onChange={e => setPref({ emp: e.target.value })} aria-label={t('Employment')}>
           <option value="all">{t('All employment types')}</option><option value="permanent">{t('Permanent')}</option><option value="consultant">{t('Consultant')}</option>
         </Select>
-        {(pref.tab === 'month' || pref.tab === 'receipts') && <button type="button" className="wf-chip" aria-pressed={pref.group} onClick={() => setPref({ group: !pref.group })}>{t('Group by employment')}</button>}
+        {(pref.tab === 'month' || pref.tab === 'receipts') && <button type="button" className="wf-chip ui-focus" aria-pressed={pref.group} onClick={() => setPref({ group: !pref.group })}>{t('Group by employment')}</button>}
         <span className="flex-1" />
       </div>
 
@@ -110,8 +111,14 @@ export default function AttendanceView() {
           !can('reports.view') ? <Empty title={t('Reports are not available for your role')} /> : (
             <>
               <p className="px-4 pt-3 text-xs text-ink-3">{t('Deviations from the regular schedule. A planning aid for your review: time is approved in the other system, and nothing here is locked.')}</p>
-              {!rules.length && <p className="mx-4 mt-2 w-fit rounded-control bg-warn-bg px-3 py-1.5 text-xs font-semibold text-warn-fg" role="status">{t('OB rules not configured')} · {t('OB is not calculated until your workplace rules are entered in Setup. Nothing here means zero OB.')}</p>}
-              <table className="wf-table">
+              {!rules.length && (
+                <div className="px-4 pt-2">
+                  <Banner tone="warn" className="w-fit text-xs">
+                    <strong>{t('OB rules not configured')}</strong> · {t('OB is not calculated until your workplace rules are entered in Setup. Nothing here means zero OB.')}
+                  </Banner>
+                </div>
+              )}
+              <table className="wf-table wf-table--sticky-first mt-2">
                 <thead><tr>
                   <th>{t('Name')}</th><th className="num">{t('Scheduled h')}</th><th className="num">{t('Worked h')}</th><th className="num">{t('Overtime h')}</th>
                   <th className="num">{t('Sick h')}</th><th className="num">{t('Vacation h')}</th><th className="num">{t('Other absence h')}</th><th className="num">{t('Late')}</th>
@@ -121,17 +128,28 @@ export default function AttendanceView() {
                   {groupsOf(months).map(g => (
                     <GroupRows key={g.label || 'all'} label={g.label} span={9 + Math.max(1, rules.length)}>
                       {g.rows.map(({ person, m }) => (
-                        <tr key={person.id} className="wf-rowbtn" tabIndex={0} onClick={() => setReceipt(person.id)} onKeyDown={e => { if (e.key === 'Enter') setReceipt(person.id); }}>
-                          <td><span className="flex items-center gap-2"><Avatar person={person} size={22} />{displayName(person, settings.nicknameIn.reports)}{settings.nicknameIn.reports && person.nickname ? <span className="text-xs text-ink-3">({person.name})</span> : null}<EmploymentMark person={person} mode={settings.employmentIndicator} /></span></td>
-                          <td className="num">{h(m.totals.scheduledHours)}</td><td className="num">{h(m.totals.workedHours)}</td><td className="num">{h(m.totals.overtimeHours)}</td>
-                          <td className="num">{h(m.totals.sick.hours)}</td><td className="num">{h(m.totals.vacation.hours)}</td><td className="num">{h(m.totals.absence.hours)}</td>
-                          <td className="num">{m.totals.lateCount ? `${m.totals.lateCount} × · ${h(m.totals.lateHours)}` : '–'}</td>
-                          {rules.map(r => <td key={r.id} className="num">{h(m.ob[r.id])}{m.obUncertain ? ' ?' : ''}</td>)}{!rules.length && <td className="num text-ink-3" title={t('OB rules not configured')}>{t('n/a')}</td>}
-                          <td>{m.flags.length ? <Pill tone="bad">{t('{n} to check', { n: m.flags.length })}</Pill> : m.deviations ? <Pill tone="idle">{t('Deviations: {n}', { n: m.deviations })}</Pill> : ''}</td>
+                        <tr
+                          key={person.id}
+                          className="wf-rowbtn ui-focus"
+                          tabIndex={0}
+                          onClick={() => setReceipt(person.id)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setReceipt(person.id);
+                            }
+                          }}
+                        >
+                          <td><span className="flex items-center gap-2"><Avatar person={person} size={22} /><span>{displayName(person, settings.nicknameIn.reports)}</span>{settings.nicknameIn.reports && person.nickname ? <span className="text-xs text-ink-3">({person.name})</span> : null}<EmploymentMark person={person} mode={settings.employmentIndicator} /></span></td>
+                          <td className="num font-mono">{h(m.totals.scheduledHours)}</td><td className="num font-mono">{h(m.totals.workedHours)}</td><td className="num font-mono">{h(m.totals.overtimeHours)}</td>
+                          <td className="num font-mono">{h(m.totals.sick.hours)}</td><td className="num font-mono">{h(m.totals.vacation.hours)}</td><td className="num font-mono">{h(m.totals.absence.hours)}</td>
+                          <td className="num font-mono">{m.totals.lateCount ? `${m.totals.lateCount} × · ${h(m.totals.lateHours)}` : '–'}</td>
+                          {rules.map(r => <td key={r.id} className="num font-mono">{h(m.ob[r.id])}{m.obUncertain ? ' ?' : ''}</td>)}{!rules.length && <td className="num font-mono text-ink-3" title={t('OB rules not configured')}>{t('n/a')}</td>}
+                          <td>{m.flags.length ? <StatusBadge tone="bad">{t('{n} to check', { n: m.flags.length })}</StatusBadge> : m.deviations ? <Pill tone="idle">{t('Deviations: {n}', { n: m.deviations })}</Pill> : ''}</td>
                         </tr>
                       ))}
                       {g.rows.length > 1 && (() => { const s = totalsRow(g.rows); return (
-                        <tr><th style={{ position: 'static' }}>{t('Total')}</th><th className="num" style={{ position: 'static' }}>{h(s.scheduledHours)}</th><th className="num" style={{ position: 'static' }}>{h(s.workedHours)}</th><th className="num" style={{ position: 'static' }}>{h(s.overtimeHours)}</th><th className="num" style={{ position: 'static' }}>{h(s.sick)}</th><th className="num" style={{ position: 'static' }}>{h(s.vacation)}</th><th className="num" style={{ position: 'static' }}>{h(s.absence)}</th><th className="num" style={{ position: 'static' }}>{h(s.late)}</th>{rules.map(r => <th key={r.id} className="num" style={{ position: 'static' }}>{h(s.ob[r.id])}</th>)}{!rules.length && <th style={{ position: 'static' }} />}<th style={{ position: 'static' }} /></tr>
+                        <tr className="font-mono"><th style={{ position: 'sticky', left: 0 }}>{t('Total')}</th><th className="num" style={{ position: 'static' }}>{h(s.scheduledHours)}</th><th className="num" style={{ position: 'static' }}>{h(s.workedHours)}</th><th className="num" style={{ position: 'static' }}>{h(s.overtimeHours)}</th><th className="num" style={{ position: 'static' }}>{h(s.sick)}</th><th className="num" style={{ position: 'static' }}>{h(s.vacation)}</th><th className="num" style={{ position: 'static' }}>{h(s.absence)}</th><th className="num" style={{ position: 'static' }}>{h(s.late)}</th>{rules.map(r => <th key={r.id} className="num" style={{ position: 'static' }}>{h(s.ob[r.id])}</th>)}{!rules.length && <th style={{ position: 'static' }} />}<th style={{ position: 'static' }} /></tr>
                       ); })()}
                     </GroupRows>
                   ))}
@@ -247,30 +265,46 @@ function DayRegister({ date, people }) {
         if (!group.length) return null;
         return (
           <section key={st?.id || 'off'} className="rounded-panel border border-line bg-panel">
-            <header className="flex items-center gap-2 border-b border-line px-3 py-2 text-sm font-semibold">
-              {st && <span className="cal__dot" style={{ background: st.color }} />}{st ? `${st.name} · ${st.start}–${st.end}` : t('Not scheduled')} <span className="font-normal text-ink-3">{group.length}</span>
+            <header className="flex items-center gap-2 border-b border-line px-3.5 py-2.5 text-sm font-semibold">
+              {st && <span className="cal__dot" style={{ background: st.color }} />}
+              <span>{st ? st.name : t('Not scheduled')}</span>
+              {st && <span className="font-mono text-xs font-normal tabular-nums text-ink-3">{st.start}–{st.end}</span>}
+              <span className="font-mono text-xs font-normal tabular-nums text-ink-3">{group.length}</span>
             </header>
-            <ul>
+            <ul className="divide-y divide-line">
               {group.map(({ p, es }) => (
-                <li key={p.id} className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 last:border-b-0">
+                <li key={p.id} className="flex flex-wrap items-center gap-2 px-3.5 py-2 transition-colors hover:bg-hover/50">
                   <Avatar person={p} size={26} />
-                  <span className="min-w-[9rem] flex-1 text-sm">{displayName(p, settings.nicknameIn.schedule)} <EmploymentMark person={p} mode={settings.employmentIndicator} /></span>
+                  <span className="min-w-[9rem] flex-1 text-sm font-medium">
+                    {displayName(p, settings.nicknameIn.schedule)}{' '}
+                    <EmploymentMark person={p} mode={settings.employmentIndicator} />
+                  </span>
                   {es.map(e => {
                     const reason = reasons.find(r => r.id === e.reasonId);
                     const incomplete = reason?.category !== 'present' && !e.fullDay && !e.hours && !(e.start && e.end);
-                    const tone = incomplete ? 'bad' : reason?.category === 'present' ? 'ok' : reason?.category === 'vacation' ? 'approved' : 'warn';
+                    const label = `${fmt.name(reason?.name)}${e.start && e.end ? ` ${e.start}–${e.end}` : e.hours ? ` ${fmt.hours(e.hours)}` : ''}${incomplete ? ` · ${t('Incomplete')}` : ''}${e.comment ? ' · ✎' : ''}`;
                     return (
-                      <button type="button" key={e.id} className="ui-focus" onClick={() => canEdit && setForm({ personId: p.id, entry: e })} title={e.comment || undefined}>
-                        <Pill tone={tone}>{fmt.name(reason?.name)}{e.start && e.end ? ` ${e.start}–${e.end}` : e.hours ? ` ${fmt.hours(e.hours)}` : ''}{incomplete ? ` · ${t('Incomplete')}` : ''}{e.comment ? ' ✎' : ''}</Pill>
+                      <button
+                        type="button"
+                        key={e.id}
+                        className="ui-focus rounded-pill"
+                        onClick={() => canEdit && setForm({ personId: p.id, entry: e })}
+                        title={e.comment || undefined}
+                      >
+                        {!incomplete && reason?.category === 'vacation' ? (
+                          <LeaveBadge status={e.tentative ? 'pending' : 'approved'}>{label}</LeaveBadge>
+                        ) : (
+                          <StatusBadge tone={incomplete ? 'bad' : reason?.category === 'present' ? 'ok' : 'warn'}>{label}</StatusBadge>
+                        )}
                       </button>
                     );
                   })}
                   {canEdit && (
-                    <span className="flex flex-wrap gap-1">
-                      {es.length === 0 && has('present') && <Button onClick={() => quick(p.id, 'present', false)}>{t('Present')}</Button>}
-                      {es.length === 0 && has('sick') && <Button onClick={() => quick(p.id, 'sick', true)}>{t('Sick')}</Button>}
-                      {has('late') && <Button onClick={() => setForm({ personId: p.id, entry: null, reasonId: 'late' })}>{t('Late')}</Button>}
-                      <Button onClick={() => setForm({ personId: p.id, entry: null })}>{t('Other…')}</Button>
+                    <span className="flex flex-wrap items-center gap-1">
+                      {es.length === 0 && has('present') && <Button variant="ghost" onClick={() => quick(p.id, 'present', false)}>{t('Present')}</Button>}
+                      {es.length === 0 && has('sick') && <Button variant="ghost" onClick={() => quick(p.id, 'sick', true)}>{t('Sick')}</Button>}
+                      {has('late') && <Button variant="ghost" onClick={() => setForm({ personId: p.id, entry: null, reasonId: 'late' })}>{t('Late')}</Button>}
+                      <Button variant="ghost" onClick={() => setForm({ personId: p.id, entry: null })}>{t('Other…')}</Button>
                       {es.length > 0 && <Button variant="ghost" onClick={() => commit(es.map(e => ({ op: 'del', col: 'entries', id: e.id })), t('Attendance cleared for {name}', { name: p.name }))}>{t('Clear')}</Button>}
                     </span>
                   )}
