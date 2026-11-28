@@ -283,4 +283,11 @@ export default {
   'Night': 'Natt',
   'Arcade': 'Arkad',
   'Pop': 'Pop',
+  // 06:00 Daily brief & DaySheet touch toggle
+  'Today’s shifts': 'Dagens skift',
+  'Away today': 'Borta idag',
+  'Active now': 'Pågår nu',
+  'Adjust': 'Justera',
+  'This day': 'Denna dag',
+  'Whole week': 'Hela veckan',
 };

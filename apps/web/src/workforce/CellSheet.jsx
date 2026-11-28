@@ -1,6 +1,7 @@
 /* One person on one date: the shift, changes to it, and attendance. */
 import { useMemo, useState } from 'react';
-import { Button, Pill } from '../ui';
+import { ArrowRight, Plus, X } from 'lucide-react';
+import { Banner, Button, Pill, StatusBadge } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
 import { useAbsences, useReasons } from './derive';
@@ -42,8 +43,11 @@ export default function CellSheet({ personId, date, onClose }) {
     <Sheet title={person.name} subtitle={fmt.date(date, 'long')} onClose={onClose}>
       <div className="flex flex-col gap-5">
         <section>
-          <div className="mb-2 flex items-center gap-2">
-            <strong className="text-sm">{times ? `${times.type.name} · ${r.start || times.type.start}–${r.end || times.type.end}` : t('Day off')}</strong>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <strong className="text-sm">
+              {times ? `${times.type.name} · ` : t('Day off')}
+              {times && <span className="font-mono tabular-nums">{r.start || times.type.start}–{r.end || times.type.end}</span>}
+            </strong>
             <Pill tone="idle">{source}</Pill>
           </div>
           {times && <p className="text-xs text-ink-3">{t('{h} paid hours', { h: fmt.num(times.paidHours) })}{times.overnight ? ` · ${t('ends the next day')}` : ''}</p>}
@@ -53,7 +57,7 @@ export default function CellSheet({ personId, date, onClose }) {
               <div className="flex flex-wrap gap-2">
                 {shiftTypes.map(st => (
                   <Button key={st.id} variant={r.shiftTypeId === st.id ? 'primary' : 'secondary'} onClick={() => commit(overrideOps(personId, date, st.id), t('{name}: {shift} on {date}', { name: person.name, shift: st.name, date: fmt.date(date) }))}>
-                    {st.code} · {st.name}
+                    <span className="font-mono">{st.code}</span> · {st.name}
                   </Button>
                 ))}
                 <Button variant={!r.shiftTypeId ? 'primary' : 'secondary'} onClick={() => commit(overrideOps(personId, date, null), t('{name}: {shift} on {date}', { name: person.name, shift: t('Day off'), date: fmt.date(date) }))}>{t('Day off')}</Button>
@@ -81,17 +85,17 @@ export default function CellSheet({ personId, date, onClose }) {
         </section>
 
         {times && impact.days[0]?.gaps.length > 0 && (
-          <section className="rounded-control bg-warn-bg px-3 py-2 text-sm text-warn-fg">
+          <Banner tone="warn">
             <strong>{t('If {name} is away this day:', { name: person.name })}</strong>
             <ul className="mt-1 list-disc pl-5">
               {impact.days[0].gaps.map(g => (
                 <li key={g.reqId}>
-                  {g.req.label || wf.processes[g.req.processId]?.name || wf.skills[g.req.skillId]?.name}: {g.filled}/{g.required}
+                  {g.req.label || wf.processes[g.req.processId]?.name || wf.skills[g.req.skillId]?.name}: <span className="font-mono tabular-nums">{g.filled}/{g.required}</span>
                   {' · '}{g.replacements.length ? t('{n} possible replacements ({m} without a new gap)', { n: g.replacements.length, m: g.replacements.filter(x => !x.opensGap).length }) : t('no qualified replacement')}
                 </li>
               ))}
             </ul>
-          </section>
+          </Banner>
         )}
 
         <section>
@@ -107,22 +111,34 @@ export default function CellSheet({ personId, date, onClose }) {
                 <li key={e.id} className="flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm">
                   <span className="flex-1">
                     <strong>{fmt.name(reason?.name) || e.reasonId}</strong>{what ? ` · ${what}` : ''}{e.tentative ? ` · ${t('requested')}` : ''}
-                    {!what && reason?.category !== 'present' && <Pill tone="bad" className="ml-2">{t('Incomplete')}</Pill>}
+                    {!what && reason?.category !== 'present' && <StatusBadge tone="bad" className="ml-2">{t('Incomplete')}</StatusBadge>}
                     {e.comment && <span className="block text-xs text-ink-3">“{e.comment}”</span>}
                     {e._by && <span className="block text-[11px] text-ink-3">{t('Last changed by {who}, {when}', { who: e._by, when: fmt.stamp(Date.parse(e._at)) })}</span>}
                   </span>
                   {canAttend && <Button variant="ghost" onClick={() => setEditing(e.id)}>{t('Edit')}</Button>}
-                  {canAttend && <Button variant="ghost" aria-label={t('Remove')} onClick={() => commit([{ op: 'del', col: 'entries', id: e.id }], t('Attendance entry removed'))}>✕</Button>}
+                  {canAttend && (
+                    <Button variant="ghost" icon aria-label={t('Remove')} onClick={() => commit([{ op: 'del', col: 'entries', id: e.id }], t('Attendance entry removed'))}>
+                      <X size={15} strokeWidth={2} aria-hidden="true" />
+                    </Button>
+                  )}
                 </li>
               );
             })}
           </ul>
           {canAttend && (adding
             ? <div className="mt-2 rounded-control border border-line p-3"><EntryForm personId={personId} date={date} allowRange onSave={saveEntry} onCancel={() => setAdding(false)} /></div>
-            : <Button className="mt-2" onClick={() => setAdding(true)}>+ {t('Record attendance or absence')}</Button>)}
+            : (
+              <Button className="mt-2" onClick={() => setAdding(true)}>
+                <Plus size={15} strokeWidth={2} aria-hidden="true" />
+                {t('Record attendance or absence')}
+              </Button>
+            ))}
         </section>
 
-        <Button variant="ghost" onClick={() => { onClose(); window.location.hash = `#/people/${personId}`; }}>{t('Open profile')} →</Button>
+        <Button variant="ghost" onClick={() => { onClose(); window.location.hash = `#/people/${personId}`; }}>
+          {t('Open profile')}
+          <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+        </Button>
       </div>
 
       {confirmOnward && (

@@ -3,6 +3,16 @@
  * coverage per shift along the bottom. View, zoom, filters and position are
  * remembered in this browser. */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Redo2,
+  SlidersHorizontal,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import { Button, Segmented } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
@@ -179,23 +189,39 @@ export default function ScheduleView() {
       <PageHeader title={t('Schedule')}>
         <Segmented label={t('View')} value={pref.view} onChange={view => setPref({ view })}
           options={[{ value: 'people', label: t('People') }, { value: 'calendar', label: t('Calendar') }]} />
-        {can('attendance.edit') && <Button onClick={() => setLeave(true)}>{t('Plan leave')}</Button>}
+        {can('attendance.edit') && (
+          <Button onClick={() => setLeave(true)}>
+            <CalendarPlus size={15} strokeWidth={2} aria-hidden="true" />
+            {t('Plan leave')}
+          </Button>
+        )}
       </PageHeader>
 
       <div className="wf-toolbar no-print">
-        <Button icon aria-label={t('Earlier')} onClick={() => go(-1)}>‹</Button>
+        <Button icon aria-label={t('Earlier')} onClick={() => go(-1)}>
+          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+        </Button>
         <Button onClick={() => setPref({ anchor: today })}>{t('Today')}</Button>
-        <Button icon aria-label={t('Later')} onClick={() => go(1)}>›</Button>
-        <strong className="mx-1 text-sm" aria-live="polite">{rangeLabel}</strong>
+        <Button icon aria-label={t('Later')} onClick={() => go(1)}>
+          <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+        </Button>
+        <strong className="mx-1 font-mono text-xs font-semibold tabular-nums text-ink sm:text-sm" aria-live="polite">{rangeLabel}</strong>
         <span className="flex-1" />
-        <button type="button" className="wf-chip wf-only-sm" aria-pressed={!!pref.filtersOpen} onClick={() => setPref({ filtersOpen: !pref.filtersOpen })}>{t('Filters')}</button>
+        <button type="button" className="wf-chip wf-only-sm ui-focus" aria-pressed={!!pref.filtersOpen} onClick={() => setPref({ filtersOpen: !pref.filtersOpen })}>
+          <SlidersHorizontal size={14} strokeWidth={2} aria-hidden="true" />
+          {t('Filters')}
+        </button>
         {pref.view === 'people' && (
           <>
             <Button onClick={() => setPref({ cell: 110 })}>{t('Week')}</Button>
             <Button onClick={() => setPref({ cell: 34 })}>{t('Month')}</Button>
-            <Button icon aria-label={t('Zoom out')} onClick={() => zoom(0.8)}>−</Button>
-            <input type="range" min={MIN_CELL} max={MAX_CELL} value={pref.cell} onChange={e => setPref({ cell: Number(e.target.value) })} aria-label={t('Zoom')} className="wf-hide-sm w-24" />
-            <Button icon aria-label={t('Zoom in')} onClick={() => zoom(1.25)}>+</Button>
+            <Button icon aria-label={t('Zoom out')} onClick={() => zoom(0.8)}>
+              <ZoomOut size={15} strokeWidth={2} aria-hidden="true" />
+            </Button>
+            <input type="range" min={MIN_CELL} max={MAX_CELL} value={pref.cell} onChange={e => setPref({ cell: Number(e.target.value) })} aria-label={t('Zoom')} className="wf-hide-sm w-24 accent-focus" />
+            <Button icon aria-label={t('Zoom in')} onClick={() => zoom(1.25)}>
+              <ZoomIn size={15} strokeWidth={2} aria-hidden="true" />
+            </Button>
             <Segmented label={t('Density')} value={pref.density} onChange={density => setPref({ density })} className="ui-seg--small wf-hide-sm"
               options={[{ value: 'comfortable', label: t('Comfortable') }, { value: 'compact', label: t('Compact') }]} />
           </>
@@ -215,10 +241,16 @@ export default function ScheduleView() {
           <option value="">{t('Any competency')}</option>
           {list(wf.skills).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
-        <span className="text-xs text-ink-3">{t('{n} people', { n: people.length })}</span>
+        <span className="font-mono text-xs tabular-nums text-ink-3">{t('{n} people', { n: people.length })}</span>
         <span className="flex-1" />
-        <Button variant="ghost" disabled={!canUndo} onClick={undo} title="Ctrl+Z">↶ {t('Undo')}</Button>
-        <Button variant="ghost" disabled={!canRedo} onClick={redo} title="Ctrl+Shift+Z">↷ {t('Redo')}</Button>
+        <Button variant="ghost" disabled={!canUndo} onClick={undo} title="Ctrl+Z">
+          <Undo2 size={15} strokeWidth={2} aria-hidden="true" />
+          {t('Undo')}
+        </Button>
+        <Button variant="ghost" disabled={!canRedo} onClick={redo} title="Ctrl+Shift+Z">
+          <Redo2 size={15} strokeWidth={2} aria-hidden="true" />
+          {t('Redo')}
+        </Button>
       </div>
 
       {pref.view === 'people' ? (
@@ -301,10 +333,11 @@ function Group({ team, count, closed, onToggle, children }) {
   return (
     <>
       <div className="sch__group">
-        <button type="button" onClick={onToggle} aria-expanded={!closed}>
-          <span className="wf-chevron" data-open={!closed} aria-hidden="true">▸</span>
+        <button type="button" className="ui-focus" onClick={onToggle} aria-expanded={!closed}>
+          <ChevronRight size={14} strokeWidth={2} className="wf-chevron shrink-0 text-ink-3" data-open={!closed} aria-hidden="true" />
           {team.color && <span className="cal__dot" style={{ background: team.color }} />}
-          {team.name} <span className="font-normal text-ink-3">{count}</span>
+          <span>{team.name}</span>
+          <span className="font-mono text-xs font-normal tabular-nums text-ink-3">{count}</span>
         </button>
       </div>
       {children}
@@ -315,11 +348,11 @@ function Group({ team, count, closed, onToggle, children }) {
 const Row = memo(function Row({ person, name, days, cells, shiftTypes, absences, today, cell, empMode, selDate, canEdit, onSelect, onOpen, onDrop, onName }) {
   return (
     <>
-      <div className="sch__name" onClick={onName} title={person.name} role="rowheader">
+      <button type="button" className="sch__name ui-focus" onClick={onName} title={person.name} role="rowheader">
         <Avatar person={person} size={22} />
         <span className="nm">{name}</span>
         <EmploymentMark person={person} mode={empMode} />
-      </div>
+      </button>
       {days.map((d, i) => {
         const r = cells[i];
         const type = shiftTypes[r.shiftTypeId];
@@ -332,7 +365,7 @@ const Row = memo(function Row({ person, name, days, cells, shiftTypes, absences,
             onFocus={() => { if (selDate !== d) onSelect({ personId: person.id, date: d }); }}
             onPointerDown={e => startDrag(e, { personId: person.id, date: d }, type || away ? (type?.code || '·') : null, canEdit && !!type, onDrop, onOpen)}>
             {(type || away) && (
-              <div className="sch__shift" style={{ '--c': type?.color || 'var(--ink-3)' }} data-override={r.source === 'override'} data-away={away?.mark}>
+              <div className="sch__shift font-mono tabular-nums" style={{ '--c': type?.color || 'var(--ink-3)' }} data-override={r.source === 'override'} data-away={away?.mark}>
                 {cell >= 22 ? (type?.code || '') : ''}{cell >= 70 && type ? ` ${r.start || type.start}` : ''}
               </div>
             )}
@@ -358,7 +391,7 @@ function startDrag(e, from, label, draggable, onDrop, onOpen) {
     dragging = true;
     source.dataset.dragging = 'true';
     ghost = document.createElement('div');
-    ghost.className = 'sch__ghost';
+    ghost.className = 'sch__ghost font-mono';
     ghost.textContent = label;
     document.body.appendChild(ghost);
     ghost.style.left = `${x0}px`; ghost.style.top = `${y0}px`;
@@ -411,12 +444,13 @@ function CoverageRow({ st, days, data, bottom, cell, label, onPick, t }) {
       </div>
       {days.map((d, i) => {
         const c = data[i];
-        const text = c.level === 'short' ? `−${c.results.reduce((n, r) => n + Math.max(0, r.required - r.filled - r.competing), 0)}` : c.level === 'risk' ? '!' : '';
+        const shortCount = c.level === 'short' ? c.results.reduce((n, r) => n + Math.max(0, r.required - r.filled - r.competing), 0) : 0;
+        const text = c.level === 'short' ? `−${shortCount}` : c.level === 'risk' ? '!' : c.level === 'met' ? '✓' : '';
         return (
-          <button type="button" key={d} className="sch__cov" style={{ bottom }} onClick={() => onPick(d)}
+          <button type="button" key={d} className="sch__cov ui-focus" style={{ bottom }} onClick={() => onPick(d)}
             title={c.level === 'none' ? t('Not running') : `${st.name}: ${t(c.level === 'met' ? 'Covered' : c.level === 'risk' ? 'Possible, with risks' : 'Short')}`}
             aria-label={`${st.name} ${d}: ${c.level}`}>
-            {c.level !== 'none' && <i data-level={c.level}>{cell >= 22 ? text : ''}</i>}
+            {c.level !== 'none' && <i className="font-mono tabular-nums" data-level={c.level}>{cell >= 22 ? text : ''}</i>}
           </button>
         );
       })}
