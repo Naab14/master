@@ -78,7 +78,7 @@ export default function LinksView({ state, saveLink, onDelete, moveLink, reorder
             <span className="w-8 text-center text-lg" aria-hidden="true">{link.icon_reference || link.display_name.charAt(0).toUpperCase()}</span>
             <a href={link.url} target="_blank" rel="noopener noreferrer" className="ui-focus w-32 truncate font-semibold underline-offset-2 hover:underline">{link.display_name}</a>
             <span className="tl-hide-sm min-w-0 flex-1 truncate text-xs text-ink-3">{link.url}</span>
-            <span className="hidden shrink-0 text-xs text-ink-3 sm:inline">
+            <span className="hidden shrink-0 text-xs text-ink-3 md:inline">
               {modes[link.display_mode] || link.display_mode}
             </span>
             <span className="ml-auto flex shrink-0 gap-1">

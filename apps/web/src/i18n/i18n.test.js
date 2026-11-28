@@ -20,15 +20,16 @@ function usedTexts() {
       else if (/\.jsx?$/.test(f) && !/\.test\./.test(f)) files.push(p);
     }
   };
-  walk(path.resolve(here, '../workforce'));
-  walk(path.resolve(here, '../tools'));
-  files.push(path.resolve(here, '../App.jsx'), path.resolve(here, '../shell/SignIn.jsx'), path.resolve(here, '../dashboard/Dashboard.jsx'), path.resolve(here, '../theme/ThemeSwitcher.jsx'));
+  for (const dir of ['../workforce', '../tools', '../ui', '../shell', '../dashboard', '../theme']) {
+    walk(path.resolve(here, dir));
+  }
+  files.push(path.resolve(here, '../App.jsx'));
   const out = new Set();
   for (const file of files) {
     const src = fs.readFileSync(file, 'utf8');
     for (const m of src.matchAll(/\bt\(\s*'((?:\\'|[^'])*)'/g)) out.add(m[1].replace(/\\'/g, "'"));
   }
-  for (const f of ['../workforce/shortcuts.js', '../App.jsx']) {
+  for (const f of ['../workforce/shortcuts.js', '../shell/nav.js', '../theme/theme-context.js']) {
     for (const m of fs.readFileSync(path.resolve(here, f), 'utf8').matchAll(/label: '([^']+)'/g)) out.add(m[1]);
   }
   // Texts stored as data and shown through t(): categories and leave statuses.

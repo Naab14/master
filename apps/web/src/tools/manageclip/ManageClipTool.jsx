@@ -40,7 +40,7 @@ export default function ManageClipTool() {
       <PageHeader title={t('Shift HQ')}>
         <Segmented label={t('View')} options={views} value={view} onChange={setView} />
         {/* First on phones, where the header scrolls sideways */}
-        <span className="order-first sm:order-none"><Button variant="primary" onClick={() => setSheetTask({ due_date: todayStr() })}>{t('New task')}</Button></span>
+        <span className="order-first md:order-none"><Button variant="primary" onClick={() => setSheetTask({ due_date: todayStr() })}>{t('New task')}</Button></span>
       </PageHeader>
 
       {/* Quick links beside the active view */}

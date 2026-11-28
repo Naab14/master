@@ -97,7 +97,7 @@
  * the week view is a list of days, each as tall as its tasks. */
 .tl-cal { grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .tl-hide-sm { display: none !important; }
   .tl-cal--week { grid-template-rows: none; grid-auto-rows: auto; }
 }

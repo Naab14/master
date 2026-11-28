@@ -44,7 +44,7 @@ export default function ReviewView({ state, saveSettings }) {
       </div>
 
       {/* Stat tiles */}
-      <div key={d.startStr} className="wf-stagger grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div key={d.startStr} className="wf-stagger grid grid-cols-2 gap-3 md:grid-cols-5">
         {tiles.map(([label, val, tone]) => (
           <div key={label} className="tl-panel tl-tile">
             <span className={`tl-tile__value ${tone}`}>{val}</span>

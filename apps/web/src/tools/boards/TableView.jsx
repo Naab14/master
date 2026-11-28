@@ -84,7 +84,7 @@ export default function TableView({ board, search, updateBoard }) {
               <input
                 defaultValue={group.title}
                 aria-label={t('Group name')}
-                className="tl-inline w-36 min-w-0 px-1 text-sm font-bold sm:w-56"
+                className="tl-inline w-36 min-w-0 px-1 text-sm font-bold md:w-56"
                 style={{ color: group.color }}
                 onBlur={e => {
                   const v = e.target.value.trim();

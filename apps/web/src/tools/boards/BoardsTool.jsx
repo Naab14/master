@@ -154,12 +154,12 @@ export default function BoardsTool() {
               <Button onClick={addGroup}>{t('Add group')}</Button>
             </>
           )}
-          <span className="sm:hidden"><Button variant="primary" onClick={newBoard}>{t('New board')}</Button></span>
+          <span className="md:hidden"><Button variant="primary" onClick={newBoard}>{t('New board')}</Button></span>
         </PageHeader>
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
           {/* ── Board list ───────────────────────────────────────────────── */}
-          <aside className="tl-side hidden w-52 shrink-0 flex-col gap-1 overflow-y-auto p-3 sm:flex">
+          <aside className="tl-side hidden w-52 shrink-0 flex-col gap-1 overflow-y-auto p-3 md:flex">
             <div className="mb-1 flex items-center justify-between">
               <h2 className="tl-heading">{t('Boards')}</h2>
               <button type="button" className="tl-icon" title={t('New board')} aria-label={t('New board')} onClick={newBoard}>+</button>
@@ -191,12 +191,12 @@ export default function BoardsTool() {
                   <select
                     value={board.id}
                     onChange={e => { setBoardId(e.target.value); setSearch(''); }}
-                    className="ui-input min-w-0 flex-1 sm:hidden"
+                    className="ui-input min-w-0 flex-1 md:hidden"
                     aria-label={t('Board')}
                   >
                     {data.boards.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                   </select>
-                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
+                  <div className="min-w-0 flex-1 basis-full md:basis-0">
                     <input
                       key={board.id + ':name'}
                       defaultValue={board.name}

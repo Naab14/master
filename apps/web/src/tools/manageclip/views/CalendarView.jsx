@@ -16,7 +16,7 @@ export default function CalendarView({ state, patchTask, onEdit }) {
   const { t, fmt } = useI18n();
   const toast = useToast();
   // Phones start in the week view, where each day is a full-width row.
-  const [mode, setMode] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches ? 'week' : 'month')); // 'month' | 'week'
+  const [mode, setMode] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches ? 'week' : 'month')); // 'month' | 'week'
   const [anchor, setAnchor] = useState(() => new Date());
   const [dragOver, setDragOver] = useState(null); // dateStr being hovered
   const [dragId, setDragId] = useState(null);
@@ -113,9 +113,9 @@ export default function CalendarView({ state, patchTask, onEdit }) {
       </div>
 
       {/* Grid */}
-      <div key={mode} className={`wf-view tl-cal grid min-h-0 flex-1 gap-px overflow-y-auto rounded-panel border border-line bg-line ${mode === 'week' ? 'tl-cal--week grid-cols-1 sm:grid-cols-7' : 'grid-cols-7'}`}>
+      <div key={mode} className={`wf-view tl-cal grid min-h-0 flex-1 gap-px overflow-y-auto rounded-panel border border-line bg-line ${mode === 'week' ? 'tl-cal--week grid-cols-1 md:grid-cols-7' : 'grid-cols-7'}`}>
         {days.slice(0, 7).map(({ dateStr }) => (
-          <div key={`h${dateStr}`} className={`bg-ground px-2 py-1 text-center text-[11px] font-semibold text-ink-3 ${mode === 'week' ? 'hidden sm:block' : ''}`}>
+          <div key={`h${dateStr}`} className={`bg-ground px-2 py-1 text-center text-[11px] font-semibold text-ink-3 ${mode === 'week' ? 'hidden md:block' : ''}`}>
             {fmt.date(dateStr, 'weekday')}
           </div>
         ))}
@@ -128,12 +128,12 @@ export default function CalendarView({ state, patchTask, onEdit }) {
               onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOver(dateStr); }}
               onDragLeave={() => setDragOver(d => (d === dateStr ? null : d))}
               onDrop={e => drop(e, dateStr)}
-              className={`tl-drop tl-reveal-host flex flex-col gap-1 bg-panel p-1.5 ${mode === 'week' ? 'min-h-[64px] sm:min-h-[92px]' : 'min-h-[72px] sm:min-h-[92px]'} ${otherMonth ? 'opacity-50' : ''}`}
+              className={`tl-drop tl-reveal-host flex flex-col gap-1 bg-panel p-1.5 ${mode === 'week' ? 'min-h-[64px] md:min-h-[92px]' : 'min-h-[72px] md:min-h-[92px]'} ${otherMonth ? 'opacity-50' : ''}`}
               style={isToday ? { boxShadow: 'inset 0 0 0 2px var(--focus)' } : undefined}
             >
               <div className="flex items-center justify-between">
                 <span className={`t-num text-xs ${isToday ? 'font-bold text-ink' : 'font-semibold text-ink-3'}`}>
-                  {mode === 'week' && <span className="sm:hidden">{fmt.date(dateStr, 'weekdayLong')} </span>}
+                  {mode === 'week' && <span className="md:hidden">{fmt.date(dateStr, 'weekdayLong')} </span>}
                   {parseDate(dateStr).getDate()}
                 </span>
                 <button

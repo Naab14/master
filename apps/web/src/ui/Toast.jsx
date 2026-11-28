@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ToastContext } from './toast-context';
+import { useI18n } from '../i18n';
 
 const DURATION = 5000;
 
@@ -28,6 +29,7 @@ export default function ToastProvider({ children }) {
 }
 
 function ToastItem({ toast, onDismiss }) {
+  const { t } = useI18n();
   const [paused, setPaused] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // Slide out before going (ui.css); the short wait is skipped by the CSS
@@ -53,7 +55,7 @@ function ToastItem({ toast, onDismiss }) {
           {toast.action.label}
         </button>
       )}
-      <button type="button" className="ui-toast__btn ui-toast__close" aria-label="Dismiss" onClick={leave}>
+      <button type="button" className="ui-toast__btn ui-toast__close" aria-label={t('Dismiss')} onClick={leave}>
         ✕
       </button>
     </div>

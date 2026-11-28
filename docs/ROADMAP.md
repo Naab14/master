@@ -8,7 +8,8 @@ the bottom with a date.
 
 | What | Where | Status |
 | --- | --- | --- |
-| Shift HQ, Vacations and Boards: Swedish, the shared look and the planning motion (Next item 3) | PR #8 (Features thread), branch `claude/naab14-shift-management-qmu4s9` | Built and checked in a browser; lint, tests and build pass. **Not merged, so not on production yet** |
+| Visual design and motion rethink (tokens, 4 themes, self-hosted fonts, unified shell, UI primitives & motion) | Design thread, branch `design/rethink` (draft PR) | In progress — Foundation (M1) |
+| Shift HQ, Vacations and Boards: Swedish, the shared look and the planning motion (Next item 3) | PR #8 (Features thread), merged | **Live on production** (merged to `main` at `de41ff3`) |
 | Workforce planning build (brief of 2026-11-09, corrections of 2026-11-10) | PR #6, merged; docs follow-up PR #7, merged 2026-11-15 | **Live on production** (code from commit `b472699`; `main` is at `7731f71`). Google sign-in is active, the owner's Google address is the admin, and **the owner signed in on production and confirmed it works (2026-11-15)** |
 | Design foundation (PR #4), Strategy docs (PR #5) | Included in PR #6 | Their commits are part of PR #6; the two PRs were left untouched |
 
@@ -104,6 +105,7 @@ In order.
 - 2026-11-09: Workforce planning phases 1–6 built on the working branch (PR #6, not merged).
 - 2026-11-10: PR #6 merged and deployed; production sign-in activated; test accounts removed.
 - 2026-11-15: The owner signed in on production with their own Google account and confirmed it works. PR #7 (docs) merged.
+- 2026-11-15: PR #8 (Shift HQ, Vacations and Boards in Swedish with shared look and planning motion) merged and deployed to production (`de41ff3`).
 
 ## Decisions
 
@@ -157,3 +159,7 @@ In order.
 | 2026-11-15 | In Shift HQ a delete happens at once and is undone from the message; the app's own dialog is used only where Undo is not possible (deleting a board or a group with items) or the change is large (reset, remove operator) | Everyday work must not be slowed by questions (D3); browser pop-ups were untranslated and unstyled |
 | 2026-11-15 | Shift HQ's weekly-review PDF download is kept and translated | It existed before the brief and is a file download, not the print workflow that was removed |
 | 2026-11-15 | Text stored as data (task and log categories, leave statuses) stays English in the saved data and is translated when shown | No data migration; old data keeps working in both languages |
+| 2026-11-27 | Self-hosted variable fonts (`@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` with `latin` + `latin-ext` Swedish `å ä ö` coverage) replace all 7 external Google Fonts (`fonts.googleapis.com`) | Eliminates render-blocking third-party font requests, works offline automatically via `/assets/` service-worker caching, and gives dense planning tables tabular monospace numerals |
+| 2026-11-27 | Shared frontend primitives and motion stack: `lucide-react` icons, `motion` (`motion/react` `LazyMotion` `domMax` + `MotionConfig reducedMotion="user"`), and `radix-ui` accessible primitives (`Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `Tooltip`), with Vite 8 Rolldown `codeSplitting.groups` isolating `vendor-react`, `vendor-motion`, `vendor-radix`, and `vendor-supabase` while keeping Excalidraw and `date-holidays` strictly lazy | Free open-source primitives give genuine keyboard focus traps, swipeable mobile sheets, consistent iconography, and faster incremental caching without enlarging the initial bundle with heavy lazy tools |
+| 2026-11-27 | Four WCAG 2.1 AA contrast-verified themes (`Calm`, warm-graphite `Night` replacing purple-on-dark, maritime-slate `Arcade`, and tactile warm-paper `Pop`) with reactive `ThemeProvider`, dynamic `<meta name="theme-color">`, and a global `prefers-reduced-motion: reduce` rule in `src/theme/tokens.css` | Warm low-glare graphite reduces eye strain on night shifts; reactive context keeps Excalidraw and browser chrome in sync; global reduced-motion closes animation leaks outside `.wf-page` and inside Radix portals |
+| 2026-11-27 | Unified `<768px` responsive breakpoint across JS (`useBreakpoint`) and all CSS/Tailwind media queries, paired with a collapsible desktop sidebar (`220px`/`60px`) and a floor-ready mobile 4-tab bar + swipeable "More" bottom sheet | Eliminates the `641–767px` dead zone where shell and view layouts disagreed, maximizes screen width on desktop/shared displays, and ensures `>=44×44px` one-handed phone targets |

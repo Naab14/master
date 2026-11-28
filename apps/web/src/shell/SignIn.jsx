@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { Languages, Lock, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { signInWithGoogle, signOut, googleProviderReady } from '../auth';
-import { useI18n } from '../i18n';
+import { useI18n, LANGUAGES } from '../i18n';
 
 function GoogleLogo() {
   return (
@@ -13,17 +14,35 @@ function GoogleLogo() {
   );
 }
 
-function Shell({ children }) {
+function AuthShell({ badge, children }) {
+  const { t, lang, setLang } = useI18n();
+  const activeLang = LANGUAGES.find(l => l.id === lang) || LANGUAGES[0];
+  const nextLangLabel = lang === 'sv' ? 'English' : 'Svenska';
+
   return (
-    <div className="flex h-screen items-center justify-center p-4" style={{ background: 'var(--topbar-bg)', fontFamily: 'var(--font-body)' }}>
-      <div
-        className="flex w-full max-w-sm flex-col items-center gap-4 p-8 text-center"
-        style={{ background: 'var(--bg-panel)', color: 'var(--text-primary)', borderRadius: 'var(--border-radius)', boxShadow: 'var(--shadow-xl)' }}
-      >
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl text-xl font-black text-white" style={{ background: 'var(--accent)' }}>
-          M
-        </span>
+    <div className="flex min-h-[100dvh] items-center justify-center bg-ground p-4 font-ui text-ink">
+      <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-panel border border-line bg-panel p-8 text-center shadow-panel">
+        {badge || (
+          <span
+            className="inline-flex h-12 w-12 items-center justify-center rounded-control bg-primary font-display text-xl font-extrabold text-primary-on"
+            aria-hidden="true"
+          >
+            M
+          </span>
+        )}
+
         {children}
+
+        <button
+          type="button"
+          onClick={() => setLang(lang === 'sv' ? 'en' : 'sv')}
+          className="ui-focus inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-3 text-xs font-semibold text-ink-2 transition-colors hover:bg-hover hover:text-ink"
+          aria-label={t('Language: {name}. Switch language', { name: activeLang.label })}
+          title={t('Switch language')}
+        >
+          <Languages size={15} strokeWidth={1.75} aria-hidden="true" />
+          <span>{nextLangLabel}</span>
+        </button>
       </div>
     </div>
   );
@@ -31,7 +50,7 @@ function Shell({ children }) {
 
 /* Signed out: one button, Sign in with Google. */
 export function SignIn() {
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const notReady = googleProviderReady() === false;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,25 +64,48 @@ export function SignIn() {
   };
 
   return (
-    <Shell>
-      <div>
-        <h1 className="text-2xl font-black" style={{ fontFamily: 'var(--font-heading)' }}>Master</h1>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('Shift planning for the team')}</p>
+    <AuthShell>
+      <div className="flex flex-col gap-1">
+        <h1
+          className="font-display text-2xl text-ink"
+          style={{ fontWeight: 'var(--display-weight)', letterSpacing: 'var(--display-tracking)' }}
+        >
+          Master
+        </h1>
+        <p className="text-sm text-ink-2">{t('Shift planning for the team')}</p>
       </div>
+
       <button
+        type="button"
         onClick={start}
         disabled={busy || notReady}
-        className="flex w-full items-center justify-center gap-3 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
-        style={{ background: '#fff', color: '#1f1f1f', border: '1px solid #dadce0' }}
+        className="ui-focus flex min-h-[44px] w-full items-center justify-center gap-3 rounded-control border border-line-strong px-4 py-2.5 text-sm font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+        style={{ background: '#FFFFFF', color: '#1F1F1F' }}
       >
         <GoogleLogo />
-        {busy ? t('Opening Google…') : t('Sign in with Google')}
+        <span>{busy ? t('Opening Google…') : t('Sign in with Google')}</span>
       </button>
-      {notReady && <p className="text-xs" style={{ color: 'var(--text-secondary)' }} role="status">{t('Google sign-in is not switched on yet. The site owner needs to finish the setup.')}</p>}
-      {error && <p className="text-xs" style={{ color: 'var(--coverage-red)' }} role="alert">{error}</p>}
-      <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('Only invited people can sign in. Ask your shift manager for access.')}</p>
-      <button type="button" className="text-xs underline" style={{ color: 'var(--text-secondary)' }} onClick={() => setLang(lang === 'sv' ? 'en' : 'sv')}>{lang === 'sv' ? 'English' : 'Svenska'}</button>
-    </Shell>
+
+      {notReady && (
+        <p className="w-full rounded-control bg-warn-bg px-3 py-2 text-xs font-medium text-warn-fg" role="status">
+          {t('Google sign-in is not switched on yet. The site owner needs to finish the setup.')}
+        </p>
+      )}
+
+      {error && (
+        <div
+          className="flex w-full items-start gap-2 rounded-control bg-bad-bg px-3 py-2 text-left text-xs font-medium text-bad-fg"
+          role="alert"
+        >
+          <TriangleAlert size={15} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <p className="text-xs leading-relaxed text-ink-3">
+        {t('Only invited people can sign in. Ask your shift manager for access.')}
+      </p>
+    </AuthShell>
   );
 }
 
@@ -71,22 +113,37 @@ export function SignIn() {
 export function NoAccess({ message }) {
   const { t } = useI18n();
   return (
-    <Shell>
-      <div>
-        <h1 className="text-xl font-black" style={{ fontFamily: 'var(--font-heading)' }}>{t('No access yet')}</h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+    <AuthShell
+      badge={(
+        <span
+          className="inline-flex h-12 w-12 items-center justify-center rounded-control bg-warn-bg text-warn-fg"
+          aria-hidden="true"
+        >
+          <ShieldAlert size={24} strokeWidth={1.8} />
+        </span>
+      )}
+    >
+      <div className="flex flex-col gap-1.5">
+        <h1
+          className="font-display text-xl text-ink"
+          style={{ fontWeight: 'var(--display-weight)', letterSpacing: 'var(--display-tracking)' }}
+        >
+          {t('No access yet')}
+        </h1>
+        <p className="text-sm leading-relaxed text-ink-2">
           {t('This Google account has not been invited. Your request has been sent to the admin; try again once they have approved it.')}
-          {message && <span className="mt-2 block text-xs opacity-70">{message}</span>}
+          {message && <span className="mt-2 block text-xs text-ink-3">{message}</span>}
         </p>
       </div>
+
       <button
+        type="button"
         onClick={async () => { await signOut(); window.location.reload(); }}
-        className="w-full rounded-lg px-4 py-2.5 text-sm font-bold text-white"
-        style={{ background: 'var(--accent)' }}
+        className="ui-btn ui-btn--primary ui-btn--lg w-full"
       >
         {t('Use a different account')}
       </button>
-    </Shell>
+    </AuthShell>
   );
 }
 
@@ -94,13 +151,27 @@ export function NoAccess({ message }) {
 export function Locked() {
   const { t } = useI18n();
   return (
-    <Shell>
-      <div>
-        <h1 className="text-xl font-black" style={{ fontFamily: 'var(--font-heading)' }}>{t('Sign-in is not set up yet')}</h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+    <AuthShell
+      badge={(
+        <span
+          className="inline-flex h-12 w-12 items-center justify-center rounded-control bg-idle-bg text-idle-fg"
+          aria-hidden="true"
+        >
+          <Lock size={22} strokeWidth={1.8} />
+        </span>
+      )}
+    >
+      <div className="flex flex-col gap-1.5">
+        <h1
+          className="font-display text-xl text-ink"
+          style={{ fontWeight: 'var(--display-weight)', letterSpacing: 'var(--display-tracking)' }}
+        >
+          {t('Sign-in is not set up yet')}
+        </h1>
+        <p className="text-sm leading-relaxed text-ink-2">
           {t('This site stays closed until the owner has set up Google sign-in and an admin account. Nothing can be opened without signing in.')}
         </p>
       </div>
-    </Shell>
+    </AuthShell>
   );
 }

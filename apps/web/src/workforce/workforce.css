@@ -29,7 +29,7 @@
 .wf-sheet--wide { width: min(720px, 100vw); }
 .wf-sheet--full { width: 100vw; }
 .wf-dialog { width: min(440px, 100%); padding: var(--space-6); border-radius: var(--radius-panel); background: var(--surface-panel); color: var(--ink); box-shadow: var(--shadow-panel); font-family: var(--font-ui); }
-@media (max-width: 640px) { .wf-sheet { width: 100vw; } .wf-sheet__fullbtn { display: none; } }
+@media (max-width: 767px) { .wf-sheet { width: 100vw; } .wf-sheet__fullbtn { display: none; } }
 @keyframes wf-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* Qualified → Available → Possible */
@@ -105,7 +105,7 @@
 .cal__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: var(--text-label); color: var(--ink-3); }
 .cal__legend span { display: inline-flex; align-items: center; gap: 6px; }
 .cal__legend i { display: inline-block; }
-@media (max-width: 640px) { .cal__day { min-height: 64px; padding: 4px; } .cal__line span.txt { display: none; } .cal__line b { font-size: 10px; } .cal__dow { font-size: 10px; padding: 4px; overflow: hidden; } }
+@media (max-width: 767px) { .cal__day { min-height: 64px; padding: 4px; } .cal__line span.txt { display: none; } .cal__line b { font-size: 10px; } .cal__dow { font-size: 10px; padding: 4px; overflow: hidden; } }
 
 /* Matrix */
 .mx td, .mx th { text-align: center; }
@@ -133,7 +133,7 @@
  * Quick, quiet, ease-out. Motion shows what changed (a panel arrived, a
  * shift landed, a section opened); it never makes the user wait.
  */
-:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --motion-slow: 320ms; }
+/* Motion tokens (--ease-out, --motion-slow) are defined in src/theme/tokens.css */
 
 /* Views arrive with a small rise */
 .wf-view { animation: wf-rise var(--motion) var(--ease-out); height: 100%; }
@@ -151,7 +151,7 @@
 .wf-sheet-backdrop[data-state='closing'] .wf-dialog { animation: wf-pop-out 160ms cubic-bezier(.4, 0, 1, 1) forwards; }
 @keyframes wf-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes wf-pop-out { to { opacity: 0; transform: scale(.97); } }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   /* On phones a panel rises from the bottom, like a native sheet */
   @keyframes wf-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
   @keyframes wf-sheet-out { to { transform: translateY(100%); } }
@@ -175,9 +175,8 @@
 .sch__cell:active .sch__shift { transform: scale(.96); }
 .sch__cell, .sch__head, .sch__cov, .sch__name, .cal__day { transition: background-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out); }
 .wf-chip { transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
-.wf-chip:active, .shell-tab:active, .cal__day:active { transform: scale(.97); }
+.wf-chip:active, .cal__day:active { transform: scale(.97); }
 .wf-table tbody tr td { transition: background-color var(--motion-fast) var(--ease-out); }
-.shell-tab { transition: opacity var(--motion-fast) var(--ease-out), background var(--motion) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
 .ui-pill { transition: background var(--motion) var(--ease-out), color var(--motion) var(--ease-out); }
 
 /* Dragging: the shift lifts, the place it would land lights up */
@@ -199,15 +198,16 @@
 /* Reduced motion: nothing moves, changes are instant */
 @media (prefers-reduced-motion: reduce) {
   .wf-page *, .wf-page *::before, .wf-page *::after,
-  .wf-sheet-backdrop, .wf-sheet-backdrop *, .wf-view, .wf-banner, .wf-stagger > *, .sch__ghost, .shell-tab, .ui-pill {
+  .wf-sheet-backdrop, .wf-sheet-backdrop *, .wf-view, .wf-banner, .wf-stagger > *, .sch__ghost, .ui-pill {
     animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
     transition-duration: .01ms !important; transition-delay: 0s !important;
   }
 }
 
-/* ── Phones ────────────────────────────────────────────────────────────── */
+/* ── Phones (<768px) ───────────────────────────────────────────────────── */
 .wf-only-sm { display: none; }
-@media (max-width: 640px) {
+.wf-toolbar::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
   .wf-only-sm { display: inline-flex; }
   .wf-hide-sm { display: none !important; }
   .wf-pagehead { padding: var(--space-2) var(--space-3); flex-wrap: nowrap; gap: var(--space-2); }
@@ -225,10 +225,3 @@
   .sch__cov-name { font-size: 10px; padding: 0 6px; }
   .wf-table th, .wf-table td { padding: 6px 8px; }
 }
-
-/* Bottom tab bar on phones (the shell switches layout in App.jsx) */
-.shell-tabs { display: flex; flex-direction: row; align-items: stretch; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-.shell-tabs::-webkit-scrollbar, .wf-toolbar::-webkit-scrollbar { display: none; }
-.shell-tab { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; height: 54px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 10px; font-weight: 600; opacity: .7; cursor: pointer; }
-.shell-tab[aria-current='page'] { opacity: 1; box-shadow: inset 0 3px 0 var(--accent); background: var(--surface-soft); }
-.shell-tab > span:first-child { font-size: 18px; line-height: 1; }

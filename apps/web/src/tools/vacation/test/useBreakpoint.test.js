@@ -50,8 +50,24 @@ describe('useBreakpoint', () => {
     expect(result.current.isMobile).toBe(true);
   });
 
-  it('uses correct breakpoint boundaries', () => {
+  it('uses correct breakpoint boundaries (700/767 mobile, 768 tablet)', () => {
     expect(BREAKPOINTS.mobile).toBe(768);
     expect(BREAKPOINTS.tablet).toBe(1024);
+
+    setWindowWidth(700);
+    const r700 = renderHook(() => useBreakpoint());
+    expect(r700.result.current.breakpoint).toBe('mobile');
+    expect(r700.result.current.isMobile).toBe(true);
+
+    setWindowWidth(767);
+    const r767 = renderHook(() => useBreakpoint());
+    expect(r767.result.current.breakpoint).toBe('mobile');
+    expect(r767.result.current.isMobile).toBe(true);
+
+    setWindowWidth(768);
+    const r768 = renderHook(() => useBreakpoint());
+    expect(r768.result.current.breakpoint).toBe('tablet');
+    expect(r768.result.current.isMobile).toBe(false);
+    expect(r768.result.current.isTablet).toBe(true);
   });
 });
