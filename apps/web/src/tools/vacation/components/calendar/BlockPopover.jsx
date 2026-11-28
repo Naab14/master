@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { STATUS_COLORS, STATUS_LABELS, STATUSES } from './constants';
 import { useI18n } from '../../../../i18n';
 
-const HATCH = { backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.1) 2px, rgba(0,0,0,0.1) 4px)', borderStyle: 'dashed' };
+const HATCH = { backgroundImage: 'var(--pattern-hatch)', borderStyle: 'dashed' };
 const swatch = s => ({ background: STATUS_COLORS[s].bg, border: `1px solid ${STATUS_COLORS[s].border}`, ...(s === 'requested' ? HATCH : {}) });
 
 export default function BlockPopover({ x, y, block, dateStr, onSetStatus, onDelete, onSetDayStatus, onClearDayStatus, onSetNote, onClose }) {

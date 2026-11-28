@@ -221,7 +221,7 @@ function Timeline({ cov, wf, date }) {
           return (
             <div key={st.id} className="relative h-6">
               <div
-                className="absolute inset-y-0 flex items-center overflow-hidden rounded px-2 font-mono text-[11px] font-bold tabular-nums"
+                className="absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap rounded px-2 font-mono text-[11px] font-bold tabular-nums"
                 style={{
                   left: `${(tm.startMin / total) * 100}%`,
                   width: `${((tm.endMin - tm.startMin) / total) * 100}%`,

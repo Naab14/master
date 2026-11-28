@@ -196,11 +196,11 @@
 .wf-banner { animation: wf-drop var(--motion) var(--ease-out); }
 @keyframes wf-drop { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
 
-/* Cards on the dashboard arrive one after another */
-.wf-stagger > * { animation: wf-rise var(--motion-slow) var(--ease-out) both; }
-.wf-stagger > *:nth-child(2) { animation-delay: 50ms; }
-.wf-stagger > *:nth-child(3) { animation-delay: 100ms; }
-.wf-stagger > *:nth-child(n+4) { animation-delay: 150ms; }
+/* Cards on the dashboard arrive briskly one after another */
+.wf-stagger > * { animation: wf-rise var(--dur-base) var(--ease-out) both; }
+.wf-stagger > *:nth-child(2) { animation-delay: 25ms; }
+.wf-stagger > *:nth-child(3) { animation-delay: 50ms; }
+.wf-stagger > *:nth-child(n+4) { animation-delay: 75ms; }
 
 /* Reduced motion: nothing moves, changes are instant */
 @media (prefers-reduced-motion: reduce) {

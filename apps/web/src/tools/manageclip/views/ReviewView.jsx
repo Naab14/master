@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { reviewData, todayStr } from '../store';
 import { useI18n } from '../../../i18n';
-import { Button, useToast } from '../../../ui';
+import { Button, ProgressBar, StatTile, useToast } from '../../../ui';
 import { Field, Input } from '../../../workforce/ui';
 import { isoWeek } from '../../../workforce/logic/time';
 import * as MiniPDF from '../pdf';
@@ -12,44 +13,47 @@ export default function ReviewView({ state, saveSettings }) {
   const [anchor, setAnchor] = useState(() => new Date());
   const d = useMemo(() => reviewData(state, anchor), [state, anchor]);
   const pct = d.tasks.length ? Math.round(d.completed.length / d.tasks.length * 100) : 0;
-  const ratio = Math.min(d.completed.length / d.target, 1);
   const met = d.completed.length >= d.target;
 
   const shiftWeek = days => setAnchor(a => { const n = new Date(a); n.setDate(n.getDate() + days); return n; });
 
   const tiles = [
-    [t('Tasks planned'), d.tasks.length, ''],
-    [t('Tasks completed'), d.completed.length, 'text-ok-fg'],
-    [t('Share completed'), pct + '%', ''],
-    [t('Overdue, still open'), d.overdue.length, d.overdue.length ? 'text-bad-fg' : ''],
-    [t('Log entries'), d.logs.length, ''],
+    [t('Tasks planned'), d.tasks.length, undefined],
+    [t('Tasks completed'), d.completed.length, d.completed.length ? 'ok' : undefined],
+    [t('Share completed'), `${pct}%`, met ? 'ok' : undefined],
+    [t('Overdue, still open'), d.overdue.length, d.overdue.length ? 'bad' : 'ok'],
+    [t('Log entries'), d.logs.length, undefined],
   ];
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-end gap-2">
-        <Button icon aria-label={t('Earlier')} title={t('Earlier')} onClick={() => shiftWeek(-7)}>‹</Button>
+        <Button icon aria-label={t('Earlier')} title={t('Earlier')} onClick={() => shiftWeek(-7)}>
+          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+        </Button>
         <Button onClick={() => setAnchor(new Date())}>{t('This week')}</Button>
-        <Button icon aria-label={t('Later')} title={t('Later')} onClick={() => shiftWeek(7)}>›</Button>
-        <span className="t-section self-center">
+        <Button icon aria-label={t('Later')} title={t('Later')} onClick={() => shiftWeek(7)}>
+          <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+        </Button>
+        <span className="t-section self-center font-mono text-sm tabular-nums">
           {fmt.date(d.startStr)} – {fmt.date(d.endStr)} · {t('week')} {isoWeek(d.startStr)}
         </span>
         <Field label={t('Weekly target')} className="ml-auto">
           <Input
-            type="number" min={1} max={999} value={d.target} className="w-20"
+            type="number" min={1} max={999} value={d.target} className="w-20 font-mono"
             onChange={e => saveSettings({ weeklyTarget: Math.max(1, parseInt(e.target.value, 10) || 20) })}
           />
         </Field>
-        <Button onClick={() => { exportReviewPdf(d, t, fmt); toast(t('PDF downloaded')); }}>{t('Download as PDF')}</Button>
+        <Button onClick={() => { exportReviewPdf(d, t, fmt); toast(t('PDF downloaded')); }}>
+          <Download size={15} strokeWidth={2} aria-hidden="true" />
+          {t('Download as PDF')}
+        </Button>
       </div>
 
       {/* Stat tiles */}
       <div key={d.startStr} className="wf-stagger grid grid-cols-2 gap-3 md:grid-cols-5">
         {tiles.map(([label, val, tone]) => (
-          <div key={label} className="tl-panel tl-tile">
-            <span className={`tl-tile__value ${tone}`}>{val}</span>
-            <span className="t-label text-center">{label}</span>
-          </div>
+          <StatTile key={label} label={label} value={val} tone={tone} />
         ))}
       </div>
 
@@ -57,11 +61,14 @@ export default function ReviewView({ state, saveSettings }) {
       <div className="tl-panel flex flex-col gap-2 p-4">
         <div className="flex justify-between text-xs font-semibold">
           <span>{t('Completed against the target')}</span>
-          <span className="t-num">{d.completed.length} / {d.target}{met ? ` · ${t('Target met')}` : ''}</span>
+          <span className="font-mono tabular-nums">{d.completed.length} / {d.target}{met ? ` · ${t('Target met')}` : ''}</span>
         </div>
-        <div className="tl-bar" data-met={met} role="progressbar" aria-valuemin={0} aria-valuemax={d.target} aria-valuenow={Math.min(d.completed.length, d.target)}>
-          <div style={{ width: `${ratio * 100}%` }} />
-        </div>
+        <ProgressBar
+          value={Math.min(d.completed.length, d.target)}
+          max={d.target}
+          tone={met ? 'ok' : 'primary'}
+          label={t('Completed against the target')}
+        />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
