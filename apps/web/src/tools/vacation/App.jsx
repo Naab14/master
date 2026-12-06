@@ -10,7 +10,7 @@ import {
 } from './storage';
 import { parseCSV, mergeOperators, downloadCSVTemplate, downloadOperatorsCSV } from './csv';
 import { buildHolidayMap, initHolidays } from './holidays';
-import { blocksInYear, isoWeekYear } from './planYear';
+import { blocksInYear, demandFor, isoWeekYear, withDemand } from './planYear';
 import { historyReducer, initHistory } from './historyReducer';
 import { useBreakpoint } from './hooks/useBreakpoint';
 import { useWorkforce } from '../../workforce/store-context';
@@ -68,7 +68,7 @@ export default function App() {
   const [showOperatorMgmt, setShowOperatorMgmt] = useState(false);
   const [zoom, setZoom] = useState(storedUI.zoom === 'day' ? 'day' : 'week');
   // The year whose weeks are shown; leave blocks belong to one year (planYear.js).
-  const [planYear, setPlanYear] = useState(() => (Number.isInteger(storedUI.planYear) ? storedUI.planYear : isoWeekYear()));
+  const [planYear, setPlanYear] = useState(() => { const y = loadUI().planYear; return Number.isInteger(y) ? y : isoWeekYear(); });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(!!storedUI.sidebarCollapsed);
   const { isMobile, isTablet, isDesktop } = useBreakpoint();
 
@@ -82,7 +82,7 @@ export default function App() {
     }
   }, [isMobile, isTablet, isDesktop]);
 
-  const { operators, vacationBlocks, demand, settings } = state;
+  const { operators, vacationBlocks, settings } = state;
   const { startWeek, visibleWeeks, shiftMode } = settings;
   const weeks = useMemo(
     () => Array.from({ length: visibleWeeks }, (_, i) => startWeek + i),
@@ -90,6 +90,7 @@ export default function App() {
   );
 
   const yearBlocks = useMemo(() => blocksInYear(vacationBlocks, planYear), [vacationBlocks, planYear]);
+  const yearDemand = useMemo(() => demandFor(state, planYear), [state, planYear]);
   const [holidays, setHolidays] = useState(() => ({ year: planYear, map: buildHolidayMap(planYear) }));
   const holidayMap = holidays.year === planYear ? holidays.map : buildHolidayMap(planYear);
 
@@ -218,7 +219,7 @@ export default function App() {
       }),
     })), [setFn]);
   const updateDemand = useCallback((proc, week, val) =>
-    setFn(s => ({ ...s, demand: { ...s.demand, [proc]: { ...s.demand[proc], [week]: val } } })), [setFn]);
+    setFn(s => withDemand(s, planYear, proc, week, val)), [setFn, planYear]);
   const setShiftMode = useCallback(m =>
     setFn(s => ({ ...s, settings: { ...s.settings, shiftMode: m } })), [setFn]);
   const setStartWeek = useCallback(w =>
@@ -322,7 +323,7 @@ export default function App() {
         {/* Center: Calendar (handles both zoom levels internally) */}
         <CalendarGrid
           operators={operators} vacationBlocks={yearBlocks}
-          demand={demand} settings={settings} weeks={weeks}
+          demand={yearDemand} settings={settings} weeks={weeks}
           planYear={planYear} onPlanYear={setPlanYear}
           holidayMap={holidayMap}
           onAddBlock={addBlock} onUpdateBlock={updateBlock}

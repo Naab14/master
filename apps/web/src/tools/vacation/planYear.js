@@ -17,3 +17,21 @@ export function isoWeekYear(date = new Date()) {
   d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
   return d.getUTCFullYear();
 }
+
+/* Demand is saved per process and week. `demand` is 2026's (and every year's
+ * until that year is edited); a later year's own demand is kept in
+ * `demandByYear[year]`, starting as a copy the first time it is edited, so
+ * planning next year never changes this year's. */
+export const demandFor = (state, year) =>
+  (year !== LEGACY_PLAN_YEAR && state?.demandByYear?.[year]) || state?.demand || {};
+
+export function withDemand(state, year, proc, week, val) {
+  if (year === LEGACY_PLAN_YEAR) {
+    return { ...state, demand: { ...state.demand, [proc]: { ...state.demand?.[proc], [week]: val } } };
+  }
+  const base = demandFor(state, year);
+  return {
+    ...state,
+    demandByYear: { ...state.demandByYear, [year]: { ...base, [proc]: { ...base[proc], [week]: val } } },
+  };
+}
