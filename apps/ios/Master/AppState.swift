@@ -162,10 +162,11 @@ enum Coverage {
 
     /// Same two-pass assignment as the web tool: single-certified operators
     /// first, then multi-certified operators to the neediest process.
-    static func forWeek(_ vac: VacationState, week: Int, shiftFilter: String?) -> [String: ProcessCoverage] {
+    static func forWeek(_ vac: VacationState, week: Int, year: Int, shiftFilter: String?) -> [String: ProcessCoverage] {
         var map: [String: ProcessCoverage] = [:]
+        let demand = vac.demand(for: year)
         for proc in processes {
-            let required = vac.demand[proc]?[String(week)] ?? 2
+            let required = demand[proc]?[String(week)] ?? 2
             map[proc] = ProcessCoverage(required: Int(required), covered: 0, out: [])
         }
 
@@ -177,9 +178,7 @@ enum Coverage {
 
         var activeOps: [Operator] = []
         for op in eligible {
-            let onVacation = vac.vacationBlocks.contains {
-                $0.operatorId == op.id && $0.status == "approved" && week >= $0.startWeek && week <= $0.endWeek
-            }
+            let onVacation = vac.isAway(op.id, week: week, year: year)
             if onVacation {
                 for cert in op.certifications where map[cert] != nil {
                     map[cert]!.out.append(op)
@@ -216,21 +215,19 @@ enum Coverage {
     }
 
     /// Worst level across all processes (and both shifts in 'separate' mode).
-    static func summary(_ vac: VacationState, week: Int) -> (worst: CoverageLevel, perProcess: [String: CoverageLevel], out: [Operator]) {
+    static func summary(_ vac: VacationState, week: Int, year: Int) -> (worst: CoverageLevel, perProcess: [String: CoverageLevel], out: [Operator]) {
         let shifts: [String?] = vac.settings.shiftMode == "separate" ? ["S1", "S2"] : [nil]
         var worst = CoverageLevel.green
         var per: [String: CoverageLevel] = [:]
         for shift in shifts {
-            let cov = forWeek(vac, week: week, shiftFilter: shift)
+            let cov = forWeek(vac, week: week, year: year, shiftFilter: shift)
             for (proc, c) in cov {
                 worst = max(worst, c.level)
                 per[proc] = max(per[proc] ?? .green, c.level)
             }
         }
         let out = vac.operators.filter { op in
-            vac.vacationBlocks.contains {
-                $0.operatorId == op.id && $0.status == "approved" && week >= $0.startWeek && week <= $0.endWeek
-            }
+            vac.isAway(op.id, week: week, year: year)
         }
         return (worst, per, out)
     }

@@ -3,6 +3,7 @@ import SwiftUI
 struct VacationView: View {
     @EnvironmentObject var app: AppState
     @State private var week = DateStrings.isoWeek()
+    private let year = DateStrings.isoWeekYear()
 
     var body: some View {
         NavigationStack {
@@ -35,7 +36,7 @@ struct VacationView: View {
 
     private func coverageSection(_ vac: VacationState) -> some View {
         Section("Coverage · week \(week)") {
-            let summary = Coverage.summary(vac, week: week)
+            let summary = Coverage.summary(vac, week: week, year: year)
             HStack(spacing: 8) {
                 Circle().fill(summary.worst.color).frame(width: 12, height: 12)
                 Text(summary.worst == .green ? "All processes covered"
@@ -57,9 +58,7 @@ struct VacationView: View {
     @ViewBuilder
     private func outSection(_ vac: VacationState) -> some View {
         let out = vac.operators.filter { op in
-            vac.vacationBlocks.contains {
-                $0.operatorId == op.id && $0.status == "approved" && week >= $0.startWeek && week <= $0.endWeek
-            }
+            vac.isAway(op.id, week: week, year: year)
         }
         if !out.isEmpty {
             Section("Out week \(week)") {
