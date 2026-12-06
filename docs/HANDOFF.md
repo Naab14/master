@@ -18,7 +18,7 @@ Owner's answers 2026-12-06: no `APP_STATE_TABLE` override (Preview uses
 out); propose one leave record, don't migrate; show unlinked operators as
 proposals, never auto-link.
 
-Now (new PR from the same branch): shift chips and search in Schedule
+Now (new PR, branch `claude/shift-filter-179656167729663`): shift chips and search in Schedule
 (requirement 2, `workforce/logic/find.js`); leave proposal and unlinked
 operator review in `UPGRADE-2026-12.md` §5a–5b. Waiting on the owner: decide
 the leave record, confirm the 13 unlinked operators aren't real people.
