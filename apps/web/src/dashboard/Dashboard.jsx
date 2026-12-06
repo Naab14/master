@@ -4,6 +4,8 @@ import { getAllCoverageForWeek } from '../tools/vacation/coverage';
 import { PROCESSES } from '../tools/vacation/data';
 import { blocksInYear, demandFor, isoWeekYear } from '../tools/vacation/planYear';
 import PlanningCards from '../workforce/PlanningCards';
+import { useWorkforce } from '../workforce/store-context';
+import { blocksFromEntries } from '../workforce/logic/leave';
 import { useI18n } from '../i18n';
 
 /* ── Date helpers ─────────────────────────────────────────────────────────── */
@@ -94,11 +96,14 @@ export default function Dashboard({ onNavigate }) {
   }, [mc, today]);
 
   const vac = state?.vacation;
+  const { entries } = useWorkforce();
   const vacStats = useMemo(() => {
     if (!vac || !Array.isArray(vac.operators)) return null;
     const { operators, settings = {} } = vac;
     const year = isoWeekYear();
-    const vacationBlocks = blocksInYear(vac.vacationBlocks, year);
+    // With one leave record, leave comes from the dated entries (UPGRADE §5a).
+    const source = settings.leaveStore === 'shared' ? blocksFromEntries(entries, operators) : vac.vacationBlocks;
+    const vacationBlocks = blocksInYear(source, year);
     const demand = demandFor(vac, year);
     const shiftMode = settings.shiftMode || 'combined';
     const shifts = shiftMode === 'separate' ? ['S1', 'S2'] : [null];
@@ -116,7 +121,7 @@ export default function Dashboard({ onNavigate }) {
     const out = operators.filter(op =>
       vacationBlocks.some(b => b.operatorId === op.id && b.status === 'approved' && week >= b.startWeek && week <= b.endWeek));
     return { worst, perProcess, out };
-  }, [vac, week]);
+  }, [vac, week, entries]);
 
   const boardStats = useMemo(() => {
     if (!state?.boards) return null;

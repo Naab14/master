@@ -95,6 +95,12 @@ change log), `admin` (invited users, permissions) and `sketches`
 on version conflicts, so concurrent saves aren't lost. RLS is on with no
 policies: only the server's secret key reaches the table.
 
+**Leave** is one record (decided 2026-12-06): dated `attendance` entries
+with a `leaveId` (one request) and `leaveStatus`. Vacations shows them as
+week blocks once its settings say `leaveStore: 'shared'`
+(`workforce/logic/leave.js`); before that it still keeps its own week
+blocks. Don't add a second place to save leave.
+
 **Planning data** is saved per entity: the web app sends operations to
 `/api/workforce/ops` or `/api/attendance/ops`, each with the entity version
 it last saw. The server refuses a stale one (409), so an edit or an Undo

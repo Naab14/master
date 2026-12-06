@@ -289,7 +289,7 @@ function route(method, pathname, body, s, ctx = {}) {
   const readOrWrite = (tool) => need(`${tool}.view`) || (method === 'GET' ? null : need(`${tool}.edit`));
 
   if (method === 'GET' && pathname === '/api/me') {
-    return out(200, { email: user.email, name: user.name, role: user.role, teams: user.teams, personId: user.personId, permissions: access.permissionsOf(user, admin), via: identity.via });
+    return out(200, { email: user.email, name: user.name, role: user.role, teams: user.teams, personId: user.personId, permissions: access.permissionsOf(user, admin), via: identity.via, env: process.env.VERCEL_ENV || 'local' });
   }
 
   // --- Sketch boards (Excalidraw) -------------------------------------------

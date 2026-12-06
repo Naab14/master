@@ -18,6 +18,9 @@ import { syncOperatorsWithPeople, linkOperator } from './sharedPeople';
 import { useI18n } from '../../i18n';
 import { useToast } from '../../ui';
 import { Confirm } from '../../workforce/ui';
+import { resolveShift } from '../../workforce/logic/schedule';
+import { reasonsOf } from '../../workforce/logic/model';
+import { addLeaveOps, blocksFromEntries, dayStatusOps, deleteLeaveOps, leaveGroups, migrateBlocks, noteOps, resizeLeaveOps, statusOps } from '../../workforce/logic/leave';
 import '../tools.css';
 
 import TopBar from './components/TopBar';
@@ -89,7 +92,14 @@ export default function App() {
     [startWeek, visibleWeeks],
   );
 
-  const yearBlocks = useMemo(() => blocksInYear(vacationBlocks, planYear), [vacationBlocks, planYear]);
+  // One leave record (UPGRADE §5a): once leave has moved, it is read from the
+  // dated attendance entries and every edit below writes entries.
+  const planning = useWorkforce();
+  const shared = settings.leaveStore === 'shared';
+  const entries = planning?.entries;
+  const sharedBlocks = useMemo(() => (shared ? blocksFromEntries(entries, operators) : null), [shared, entries, operators]);
+  const groups = useMemo(() => (shared ? leaveGroups(entries) : null), [shared, entries]);
+  const yearBlocks = useMemo(() => blocksInYear(shared ? sharedBlocks : vacationBlocks, planYear), [shared, sharedBlocks, vacationBlocks, planYear]);
   const yearDemand = useMemo(() => demandFor(state, planYear), [state, planYear]);
   const [holidays, setHolidays] = useState(() => ({ year: planYear, map: buildHolidayMap(planYear) }));
   const holidayMap = holidays.year === planYear ? holidays.map : buildHolidayMap(planYear);
@@ -134,7 +144,6 @@ export default function App() {
 
   // One shared operator identity: once the saved plan is loaded, every People
   // profile has an operator here, linked by id, and names follow the profile.
-  const planning = useWorkforce();
   const planningReady = planning?.phase === 'ready' && !planning?.offline;
   const profiles = planning?.wf?.people;
   const canEditPlan = !!planning?.can('vacations.edit');
@@ -176,6 +185,58 @@ export default function App() {
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [undo, redo]);
+
+  /* ── Shared leave (dated entries) ───────────────────────────────────────── */
+  const planWf = planning?.wf;
+  const planIdx = planning?.idx;
+  const isWorkDay = useCallback((pid, d) => !!(planWf?.people?.[pid] && resolveShift(planWf, planIdx, pid, d).shiftTypeId), [planWf, planIdx]);
+  const vacReason = useMemo(() => (planWf ? reasonsOf(planWf).find(r => r.category === 'vacation')?.id : undefined), [planWf]);
+  const leaveCommit = useCallback(ops => { if (ops?.length) planning.commit(ops, t('Leave saved')); }, [planning, t]);
+  const sharedEdit = useMemo(() => {
+    if (!shared) return null;
+    const blockOf = id => sharedBlocks.find(b => b.id === id);
+    const personOf = opId => operators.find(o => o.id === opId)?.personId;
+    return {
+      add: (opId, sw, ew, status = 'draft') => {
+        const personId = personOf(opId);
+        if (!personId) { flash(t('Link this operator to a People profile first')); return; }
+        leaveCommit(addLeaveOps({ leaveId: `lv_${uid()}`, personId, year: planYear, startWeek: sw, endWeek: ew, status, reasonId: vacReason }, isWorkDay));
+      },
+      update: (id, patch) => {
+        const b = blockOf(id); const g = groups.get(id);
+        if (!b || !g) return;
+        const next = { year: b.year, startWeek: patch.startWeek ?? b.startWeek, endWeek: patch.endWeek ?? b.endWeek, status: b.status };
+        const personId = patch.operatorId ? personOf(patch.operatorId) : b.personId;
+        if (!personId) { flash(t('Link this operator to a People profile first')); return; }
+        if (personId !== b.personId) {
+          leaveCommit([...deleteLeaveOps(g), ...addLeaveOps({ leaveId: `lv_${uid()}`, personId, ...next, reasonId: g.entries[0]?.reasonId || vacReason, note: b.note }, isWorkDay)]);
+        } else leaveCommit(resizeLeaveOps(g, next, isWorkDay));
+      },
+      remove: id => { const g = groups.get(id); if (g) leaveCommit(deleteLeaveOps(g)); },
+      status: (id, status) => { const g = groups.get(id); if (g) leaveCommit(statusOps(g, status)); },
+      dayStatus: (id, date, status) => {
+        const g = groups.get(id); if (!g) return;
+        const ops = dayStatusOps(g, date, status);
+        if (ops === null) flash(t('No leave saved on this day: it isn’t a working day'));
+        else leaveCommit(ops);
+      },
+      clearDay: (id, date) => { const g = groups.get(id); const b = blockOf(id); if (g && b) leaveCommit(dayStatusOps(g, date, b.status) || []); },
+      note: (id, note) => { const g = groups.get(id); if (g) leaveCommit(noteOps(g, note)); },
+    };
+  }, [shared, sharedBlocks, groups, operators, planYear, vacReason, isWorkDay, leaveCommit, flash, t]);
+
+  // Moving the old week blocks into dated entries. Only offered outside
+  // production until the owner approves the production run (UPGRADE §5a).
+  const canMoveLeave = !shared && planning?.me?.role === 'admin' && planning?.me?.env && planning.me.env !== 'production' && planning.phase === 'ready' && !planning.offline;
+  const [confirmMove, setConfirmMove] = useState(false);
+  const moveLeave = useCallback(async () => {
+    setConfirmMove(false);
+    const { ops, skipped } = migrateBlocks(state.vacationBlocks, state.operators, { reasonId: vacReason }, isWorkDay);
+    const ok = ops.length ? await planning.commit(ops, t('Leave moved to the shared record')) : true;
+    if (!ok) return;
+    setFn(s => ({ ...s, settings: { ...s.settings, leaveStore: 'shared' }, legacyVacationBlocks: s.vacationBlocks, vacationBlocks: [] }));
+    flash(skipped.length ? t('Leave moved. {n} blocks of unlinked operators were kept aside, not moved.', { n: skipped.length }) : t('Leave moved'));
+  }, [state.vacationBlocks, state.operators, vacReason, isWorkDay, planning, setFn, flash, t]);
 
   /* ── State updaters ─────────────────────────────────────────────────────── */
   const update = useCallback(patch => setFn(s => ({ ...s, ...patch })), [setFn]);
@@ -282,7 +343,10 @@ export default function App() {
   const handleReset = useCallback(() => {
     setConfirmReset(false);
     clearState();
-    setFn(() => ({ operators: seedOperators, vacationBlocks: seedVacationBlocks, demand: buildDefaultDemand(), settings: defaultSettings }));
+    setFn(s => (s.settings?.leaveStore === 'shared'
+      // Leave lives in the shared record now; a reset never brings back old blocks.
+      ? { operators: seedOperators, vacationBlocks: [], demand: buildDefaultDemand(), settings: { ...defaultSettings, leaveStore: 'shared' } }
+      : { operators: seedOperators, vacationBlocks: seedVacationBlocks, demand: buildDefaultDemand(), settings: defaultSettings }));
     flash(t('Reset to the example plan'));
   }, [setFn, flash, t]);
   const handleShare = useCallback(async () => {
@@ -306,6 +370,13 @@ export default function App() {
         canUndo={canUndo} canRedo={canRedo}
       />
 
+      {canMoveLeave && (
+        <div className="wf-banner no-print" role="note">
+          <span>{t('Test: move this plan’s leave into the record the Schedule uses, so both show the same leave.')}</span>
+          <button type="button" className="wf-chip" onClick={() => setConfirmMove(true)}>{t('Move leave')}</button>
+        </div>
+      )}
+
       {/* ── Main content ─────────────────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left: Operator Panel */}
@@ -326,10 +397,10 @@ export default function App() {
           demand={yearDemand} settings={settings} weeks={weeks}
           planYear={planYear} onPlanYear={setPlanYear}
           holidayMap={holidayMap}
-          onAddBlock={addBlock} onUpdateBlock={updateBlock}
-          onDeleteBlock={deleteBlock} onSetBlockStatus={setBlockStatus}
-          onSetBlockDayStatus={setBlockDayStatus} onClearBlockDayStatus={clearBlockDayStatus}
-          onSetBlockNote={setBlockNote}
+          onAddBlock={sharedEdit?.add || addBlock} onUpdateBlock={sharedEdit?.update || updateBlock}
+          onDeleteBlock={sharedEdit?.remove || deleteBlock} onSetBlockStatus={sharedEdit?.status || setBlockStatus}
+          onSetBlockDayStatus={sharedEdit?.dayStatus || setBlockDayStatus} onClearBlockDayStatus={sharedEdit?.clearDay || clearBlockDayStatus}
+          onSetBlockNote={sharedEdit?.note || setBlockNote}
           setStartWeek={setStartWeek}
           showDemand={showDemand}
           onToggleDemand={() => setShowDemand(p => !p)}
@@ -339,6 +410,11 @@ export default function App() {
         />
       </div>
 
+      {confirmMove && (
+        <Confirm title={t('Move leave to the shared record?')} confirmLabel={t('Move leave')}
+          body={t('Each leave block of a linked operator becomes dated leave on that person’s working days, keeping its status. Vacations and the Schedule then show and edit the same leave. Blocks of unlinked operators are kept aside.')}
+          onConfirm={moveLeave} onCancel={() => setConfirmMove(false)} />
+      )}
       {confirmReset && (
         <Confirm danger title={t('Reset the vacation plan?')} confirmLabel={t('Reset')}
           body={t('Operators, vacation blocks and demand go back to the example plan. You can undo this until you leave the page.')}

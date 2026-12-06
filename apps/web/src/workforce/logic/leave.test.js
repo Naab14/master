@@ -1,0 +1,71 @@
+import { describe, it, expect } from 'vitest';
+import { addLeaveOps, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
+import { weekday } from './time';
+
+// Works Mon–Thu only, to see that leave lands on working days.
+const isWorkDay = (pid, d) => pid === 'p1' && weekday(d) <= 4;
+const operators = [{ id: 'op1', personId: 'p1' }, { id: 'op2', personId: null }];
+const apply = (entries, ops) => {
+  const m = new Map(entries.map(e => [e.id, e]));
+  for (const o of ops) { if (o.op === 'put') m.set(o.id, o.value); else m.delete(o.id); }
+  return [...m.values()];
+};
+
+describe('one leave record', () => {
+  const add = addLeaveOps({ leaveId: 'lv1', personId: 'p1', year: 2027, startWeek: 2, endWeek: 3, status: 'requested', reasonId: 'vac' }, isWorkDay);
+  const entries = apply([], add);
+
+  it('saves one entry per working day, dated, with its status', () => {
+    expect(entries).toHaveLength(8);
+    expect(entries[0]).toMatchObject({ date: '2027-01-11', personId: 'p1', leaveId: 'lv1', leaveStatus: 'requested', tentative: true, reasonId: 'vac', fullDay: true });
+    expect(entries.every(e => weekday(e.date) <= 4)).toBe(true);
+  });
+
+  it('shows as a week block with its year for the linked operator only', () => {
+    expect(blocksFromEntries(entries, operators)).toEqual([{ id: 'lv1', operatorId: 'op1', personId: 'p1', year: 2027, status: 'requested', startWeek: 2, endWeek: 3 }]);
+    expect(blocksFromEntries(entries, [{ id: 'x', personId: 'other' }])).toEqual([]);
+  });
+
+  it('approving sets every day; one day can differ', () => {
+    let e2 = apply(entries, statusOps(leaveGroups(entries).get('lv1'), 'approved'));
+    expect(e2.every(e => e.leaveStatus === 'approved' && !e.tentative)).toBe(true);
+    e2 = apply(e2, dayStatusOps(leaveGroups(e2).get('lv1'), '2027-01-12', 'pending'));
+    const [b] = blocksFromEntries(e2, operators);
+    expect(b.status).toBe('approved');
+    expect(b.dayStatuses).toEqual({ '2027-01-12': 'pending' });
+    expect(dayStatusOps(leaveGroups(e2).get('lv1'), '2027-01-16', 'pending')).toBeNull(); // Saturday: no entry
+  });
+
+  it('resizing keeps existing days and adds or removes the rest', () => {
+    const g = leaveGroups(entries).get('lv1');
+    const e2 = apply(entries, resizeLeaveOps(g, { year: 2027, startWeek: 3, endWeek: 4, status: 'requested' }, isWorkDay));
+    expect(e2.map(e => e.date)).toEqual(['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-25', '2027-01-26', '2027-01-27', '2027-01-28']);
+    expect(blocksFromEntries(e2, operators)[0]).toMatchObject({ startWeek: 3, endWeek: 4 });
+  });
+
+  it('note and delete', () => {
+    const e2 = apply(entries, noteOps(leaveGroups(entries).get('lv1'), ' Trip '));
+    expect(blocksFromEntries(e2, operators)[0].note).toBe('Trip');
+    expect(apply(e2, deleteLeaveOps(leaveGroups(e2).get('lv1')))).toEqual([]);
+  });
+
+  it('migration: linked blocks become entries, year-less as 2026, unlinked skipped', () => {
+    const blocks = [
+      { id: 'b1', operatorId: 'op1', startWeek: 30, endWeek: 30, status: 'approved', dayStatuses: { '2026-07-21': 'pending' } },
+      { id: 'b2', operatorId: 'op2', startWeek: 31, endWeek: 31, status: 'approved' },
+      { id: 'b3', operatorId: 'op1', startWeek: 1, endWeek: 1, status: 'draft', year: 2027 },
+    ];
+    const { ops, skipped } = migrateBlocks(blocks, operators, { reasonId: 'vac' }, isWorkDay);
+    expect(skipped).toEqual(['b2']);
+    const e = apply([], ops);
+    expect(e.filter(x => x.leaveId === 'lv_b1').map(x => x.date)).toEqual(['2026-07-20', '2026-07-21', '2026-07-22', '2026-07-23']);
+    const back = blocksFromEntries(e, operators);
+    expect(back.find(b => b.id === 'lv_b1')).toMatchObject({ year: 2026, startWeek: 30, endWeek: 30, status: 'approved', dayStatuses: { '2026-07-21': 'pending' } });
+    expect(back.find(b => b.id === 'lv_b3')).toMatchObject({ year: 2027, startWeek: 1, status: 'draft' });
+  });
+
+  it('someone with no shifts still gets Mon–Fri, so the block never vanishes', () => {
+    const ops = addLeaveOps({ leaveId: 'lv2', personId: 'p9', year: 2027, startWeek: 2, endWeek: 2, status: 'draft' }, isWorkDay);
+    expect(ops).toHaveLength(5);
+  });
+});

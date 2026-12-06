@@ -199,6 +199,30 @@ Open points for the owner: should leave on non-working days (weekends
 inside a vacation week) be saved, or only working days as Plan leave does
 today? Recommended: working days only, so totals match Attendance.
 
+**Built on PR #12 (2026-12-06), behind a switch.** `workforce/logic/leave.js`
+(tested) turns Vacations edits into entry operations and entries back into
+week blocks. Entries carry `leaveId` (one request) and `leaveStatus` (draft,
+pending, requested, approved; drafts never count as absence). Vacations
+reads and writes entries once its settings say `leaveStore: 'shared'`;
+until then nothing changes. Schedule → Plan leave now also writes a
+`leaveId`, so its leave appears in Vacations. The switch is the move itself:
+a "Move leave" banner in Vacations, shown only to an admin and **never on
+production** (`/api/me` now reports `env`), converts the blocks, keeps the
+old ones as `legacyVacationBlocks` and empties `vacationBlocks`, so nothing
+is counted twice. Leave is saved on working days only (Mon–Fri when the
+person has no shifts), so the Schedule no longer marks days off as away.
+
+Verified in Chromium against the local server (2027-01-05): the Schedule's
+away days on working days were identical before and after the move; 3
+linked blocks became 15 entries in 3 groups, 10 blocks of unlinked
+operators were kept aside; leave planned in the Schedule showed as a week
+block in Vacations on desktop and phone; status change, delete and Undo in
+Vacations changed the entries.
+
+Production needs, with the owner's go-ahead: lift the production guard on
+the banner (or run the same conversion by hand after a fresh backup), then
+compare as in step 3.
+
 ## 5b. Unlinked Vacations operators (review only, 2026-12-06)
 
 Read-only query on production, 12:55 UTC. **13 operators** in Vacations
