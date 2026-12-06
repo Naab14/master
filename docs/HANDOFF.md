@@ -14,7 +14,8 @@ read-only data counts; navigation proposal; clickable demo
 data written, no app code changed.** Urgent: Vacations leave moves a year on
 2027-01-01 (§2 of that file). Backup `app_state_backup_20261206` taken and
 restore-tested (UPGRADE §3). Waiting on the owner: one leave record,
-approval to ship the 1 January guard.
+approval to merge PR #11 so the 1 January guard
+(`tools/vacation/planYear.js`) is live before 2027-01-01.
 
 ## Where things are
 

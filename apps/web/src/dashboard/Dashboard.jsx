@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getFullState } from '../api';
 import { getAllCoverageForWeek } from '../tools/vacation/coverage';
 import { PROCESSES } from '../tools/vacation/data';
+import { blocksInYear, isoWeekYear } from '../tools/vacation/planYear';
 import PlanningCards from '../workforce/PlanningCards';
 import { useI18n } from '../i18n';
 
@@ -95,7 +96,8 @@ export default function Dashboard({ onNavigate }) {
   const vac = state?.vacation;
   const vacStats = useMemo(() => {
     if (!vac || !Array.isArray(vac.operators)) return null;
-    const { operators, vacationBlocks = [], demand = {}, settings = {} } = vac;
+    const { operators, demand = {}, settings = {} } = vac;
+    const vacationBlocks = blocksInYear(vac.vacationBlocks, isoWeekYear());
     const shiftMode = settings.shiftMode || 'combined';
     const shifts = shiftMode === 'separate' ? ['S1', 'S2'] : [null];
     const rank = { green: 0, yellow: 1, red: 2 };

@@ -10,6 +10,7 @@ import {
 } from './storage';
 import { parseCSV, mergeOperators, downloadCSVTemplate, downloadOperatorsCSV } from './csv';
 import { buildHolidayMap, initHolidays } from './holidays';
+import { blocksInYear, isoWeekYear } from './planYear';
 import { historyReducer, initHistory } from './historyReducer';
 import { useBreakpoint } from './hooks/useBreakpoint';
 import { useWorkforce } from '../../workforce/store-context';
@@ -66,6 +67,8 @@ export default function App() {
   const [showDemand, setShowDemand] = useState(false);
   const [showOperatorMgmt, setShowOperatorMgmt] = useState(false);
   const [zoom, setZoom] = useState(storedUI.zoom === 'day' ? 'day' : 'week');
+  // The year whose weeks are shown; leave blocks belong to one year (planYear.js).
+  const [planYear, setPlanYear] = useState(() => (Number.isInteger(storedUI.planYear) ? storedUI.planYear : isoWeekYear()));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(!!storedUI.sidebarCollapsed);
   const { isMobile, isTablet, isDesktop } = useBreakpoint();
 
@@ -86,12 +89,16 @@ export default function App() {
     [startWeek, visibleWeeks],
   );
 
-  const [holidayMap, setHolidayMap] = useState(() => buildHolidayMap());
+  const yearBlocks = useMemo(() => blocksInYear(vacationBlocks, planYear), [vacationBlocks, planYear]);
+  const [holidays, setHolidays] = useState(() => ({ year: planYear, map: buildHolidayMap(planYear) }));
+  const holidayMap = holidays.year === planYear ? holidays.map : buildHolidayMap(planYear);
 
   // Load holidays async (date-holidays is code-split)
   useEffect(() => {
-    initHolidays().then(map => setHolidayMap(map));
-  }, []);
+    let live = true;
+    initHolidays(planYear).then(map => { if (live) setHolidays({ year: planYear, map }); });
+    return () => { live = false; };
+  }, [planYear]);
 
   // Adopt the server copy of the workspace on mount (Master backend), and only
   // then let saves reach the server. If the server has never stored a
@@ -153,8 +160,8 @@ export default function App() {
 
   // Persist UI preferences (zoom + sidebar)
   useEffect(() => {
-    saveUI({ zoom, sidebarCollapsed });
-  }, [zoom, sidebarCollapsed]);
+    saveUI({ zoom, sidebarCollapsed, planYear });
+  }, [zoom, sidebarCollapsed, planYear]);
 
   // Keyboard shortcuts: Ctrl/Cmd+Z = undo, Ctrl/Cmd+Shift+Z = redo
   useEffect(() => {
@@ -174,7 +181,7 @@ export default function App() {
   const updateOp = useCallback((id, patch) =>
     setFn(s => ({ ...s, operators: s.operators.map(o => o.id === id ? { ...o, ...patch } : o) })), [setFn]);
   const addBlock = useCallback((opId, sw, ew, status = 'draft') =>
-    setFn(s => ({ ...s, vacationBlocks: [...s.vacationBlocks, { id: uid(), operatorId: opId, startWeek: sw, endWeek: ew, status }] })), [setFn]);
+    setFn(s => ({ ...s, vacationBlocks: [...s.vacationBlocks, { id: uid(), operatorId: opId, startWeek: sw, endWeek: ew, status, year: planYear }] })), [setFn, planYear]);
   const updateBlock = useCallback((id, patch) =>
     setFn(s => ({ ...s, vacationBlocks: s.vacationBlocks.map(b => b.id === id ? { ...b, ...patch } : b) })), [setFn]);
   const deleteBlock = useCallback(id =>
@@ -314,8 +321,9 @@ export default function App() {
 
         {/* Center: Calendar (handles both zoom levels internally) */}
         <CalendarGrid
-          operators={operators} vacationBlocks={vacationBlocks}
+          operators={operators} vacationBlocks={yearBlocks}
           demand={demand} settings={settings} weeks={weeks}
+          planYear={planYear} onPlanYear={setPlanYear}
           holidayMap={holidayMap}
           onAddBlock={addBlock} onUpdateBlock={updateBlock}
           onDeleteBlock={deleteBlock} onSetBlockStatus={setBlockStatus}

@@ -27,7 +27,7 @@ export default {
   'Print preview': 'Förhandsgranskning', 'Paper size': 'Pappersformat', 'Orientation': 'Orientering', 'Portrait': 'Stående', 'Landscape': 'Liggande',
   'Print / Save as PDF': 'Skriv ut / Spara som PDF', 'Printed {when}': 'Utskrivet {when}', 'Planning aid. Not the official time, payroll or training record.': 'Planeringsstöd. Inte det officiella tid-, löne- eller utbildningsregistret.',
   // Schedule
-  'Calendar': 'Kalender', 'Earlier': 'Tidigare', 'Later': 'Senare', 'Zoom': 'Zoom', 'Zoom in': 'Zooma in', 'Zoom out': 'Zooma ut', 'Density': 'Täthet',
+  'Calendar': 'Kalender', 'Earlier': 'Tidigare', 'Later': 'Senare', 'Zoom': 'Zoom', 'Zoom in': 'Zooma in', 'Zoom out': 'Zooma ut', 'Year': 'År', 'Previous year': 'Föregående år', 'Next year': 'Nästa år', 'Density': 'Täthet',
   'Comfortable': 'Luftig', 'Compact': 'Kompakt', 'Any competency': 'Alla kompetenser', 'Coverage': 'Bemanning', 'Not running': 'Körs inte', 'Covered': 'Bemannat',
   'Possible, with risks': 'Möjligt, med risker', 'Short': 'Underbemannat', '{n} scheduled': '{n} schemalagda', 'Day off': 'Ledig dag',
   '{name}: {shift} on {date}': '{name}: {shift} den {date}', '{name}: back to pattern on {date}': '{name}: tillbaka till mönstret den {date}',
