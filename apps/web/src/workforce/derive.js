@@ -4,7 +4,8 @@ import { getFullState } from '../api';
 import { useWorkforce } from './store-context';
 import { absencesFromEntries } from './logic/attendance';
 import { reasonsOf } from './logic/model';
-import { addDays, dateRange, isoWeekStart, todayIn } from './logic/time';
+import { addDays, dateRange, isoWeekStart } from './logic/time';
+import { blockYear } from '../tools/vacation/planYear';
 
 /**
  * Approved (and pending) leave from the Vacations tool, as dated absences.
@@ -23,12 +24,12 @@ export function useVacationToolAbsences() {
   }, [offline]);
   return useMemo(() => {
     if (!vacation?.operators) return [];
-    const year = Number(todayIn().slice(0, 4));
     const out = [];
     for (const b of vacation.vacationBlocks || []) {
       const op = vacation.operators.find(o => o.id === b.operatorId);
       const personId = op?.personId;
       if (!personId || !wf.people[personId] || b.status === 'draft') continue;
+      const year = blockYear(b);
       const from = isoWeekStart(year, b.startWeek);
       const to = addDays(isoWeekStart(year, b.endWeek), 6);
       for (const date of dateRange(from, to)) {

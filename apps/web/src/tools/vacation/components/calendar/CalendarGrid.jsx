@@ -15,7 +15,7 @@ export default function CalendarGrid({
   onAddBlock, onUpdateBlock, onDeleteBlock, onSetBlockStatus,
   onSetBlockDayStatus, onClearBlockDayStatus, onSetBlockNote,
   setStartWeek, showDemand, onToggleDemand, updateDemand,
-  zoom, onZoomChange,
+  zoom, onZoomChange, planYear, onPlanYear,
 }) {
   const { t } = useI18n();
   const { shiftMode, startWeek, visibleWeeks } = settings;
@@ -218,6 +218,13 @@ export default function CalendarGrid({
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Toolbar */}
       <div className="wf-toolbar bg-ground">
+        {onPlanYear && (
+          <div className="flex items-center gap-1" role="group" aria-label={t('Year')}>
+            <Button icon onClick={() => onPlanYear(planYear - 1)} aria-label={t('Previous year')} title={t('Previous year')}>‹</Button>
+            <span className="t-num text-sm font-semibold" aria-live="polite">{planYear}</span>
+            <Button icon onClick={() => onPlanYear(planYear + 1)} aria-label={t('Next year')} title={t('Next year')}>›</Button>
+          </div>
+        )}
         <input type="range" className="time-slider" style={{ width: 180 }}
           aria-label={t('First week shown')}
           value={startWeek} min={1} max={sliderMax}
@@ -270,6 +277,7 @@ export default function CalendarGrid({
           <DayZoomGrid
             operators={operators} vacationBlocks={vacationBlocks} demand={demand}
             settings={settings} weeks={weeks} holidayMap={holidayMap} groups={groups}
+            year={planYear}
             showDayCoverage={showDayCoverage} onToggleDayCoverage={() => setShowDayCoverage(c => !c)}
             setPopover={setPopover}
             onAddBlock={onAddBlock}

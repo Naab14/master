@@ -127,7 +127,23 @@ struct VacationState: Codable {
     var operators: [Operator]
     var vacationBlocks: [VacationBlock]
     var demand: [String: [String: Double]] // process -> weekNumber(string) -> required
+    /// Demand of years after 2026, by year (web: tools/vacation/planYear.js). Kept as-is on save.
+    var demandByYear: [String: [String: [String: Double]]]?
     var settings: VacationSettings
+
+    /// Demand for one plan year: 2026 uses `demand`, later years their own copy (web: demandFor).
+    func demand(for year: Int) -> [String: [String: Double]] {
+        if year != VacationBlock.legacyPlanYear, let d = demandByYear?[String(year)] { return d }
+        return demand
+    }
+
+    /// Approved leave for this operator in that week of that plan year.
+    func isAway(_ operatorId: String, week: Int, year: Int) -> Bool {
+        vacationBlocks.contains {
+            $0.operatorId == operatorId && $0.status == "approved" && $0.planYear == year
+                && week >= $0.startWeek && week <= $0.endWeek
+        }
+    }
 }
 
 struct Operator: Codable, Identifiable, Hashable {
@@ -136,6 +152,8 @@ struct Operator: Codable, Identifiable, Hashable {
     var shift: String // S1 | S2
     var active: Bool
     var certifications: [String]
+    /// Linked planning profile; kept as-is on save.
+    var personId: String?
 }
 
 struct VacationBlock: Codable, Identifiable, Hashable {
@@ -146,6 +164,11 @@ struct VacationBlock: Codable, Identifiable, Hashable {
     var status: String // draft | pending | approved | requested
     var dayStatuses: [String: String]?
     var note: String?
+    /// Plan year; nil means 2026 (web: tools/vacation/planYear.js). Kept as-is on save.
+    var year: Int?
+
+    static let legacyPlanYear = 2026
+    var planYear: Int { year ?? VacationBlock.legacyPlanYear }
 }
 
 struct VacationSettings: Codable, Hashable {
@@ -186,5 +209,12 @@ enum DateStrings {
         var cal = Calendar(identifier: .iso8601)
         cal.timeZone = .current
         return cal.component(.weekOfYear, from: date)
+    }
+
+    /// The year an ISO week belongs to (29 Dec 2026 is week 53 of 2026; 1 Jan 2027 too).
+    static func isoWeekYear(_ date: Date = Date()) -> Int {
+        var cal = Calendar(identifier: .iso8601)
+        cal.timeZone = .current
+        return cal.component(.yearForWeekOfYear, from: date)
     }
 }

@@ -69,7 +69,7 @@ struct DashboardView: View {
     private func vacationCard(_ vac: VacationState?) -> some View {
         Card(title: "Vacations", subtitle: "Coverage · week \(DateStrings.isoWeek())") {
             if let vac {
-                let s = Coverage.summary(vac, week: DateStrings.isoWeek())
+                let s = Coverage.summary(vac, week: DateStrings.isoWeek(), year: DateStrings.isoWeekYear())
                 HStack(spacing: 8) {
                     Circle().fill(s.worst.color).frame(width: 12, height: 12)
                     Text(s.worst == .green ? "All processes covered"

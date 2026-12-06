@@ -2,6 +2,7 @@ import CoverageRows from './CoverageRows';
 import { CELL_H, LABEL_W, STATUS_COLORS, STATUS_LABELS } from './constants';
 import { useI18n } from '../../../../i18n';
 import { isoWeekDates, formatDateStr } from './dateUtils';
+import { isoWeekYear } from '../../planYear';
 
 const DAY_ZOOM_WEEKS = 8;
 const DAY_COL_W = 38;
@@ -13,12 +14,12 @@ function getDayStatus(block, dateStr) {
 }
 
 export default function DayZoomGrid({
-  operators, vacationBlocks, demand, settings, weeks, holidayMap, groups,
+  operators, vacationBlocks, demand, settings, weeks, holidayMap, groups, year: yearProp,
   showDayCoverage, onToggleDayCoverage, setPopover,
   onAddBlock,
 }) {
   const { t, fmt } = useI18n();
-  const year = new Date().getFullYear();
+  const year = yearProp ?? isoWeekYear();
   const visibleWeeks = weeks.slice(0, DAY_ZOOM_WEEKS);
 
   const cells = [];

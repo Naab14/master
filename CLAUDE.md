@@ -79,6 +79,9 @@ apps/web/           React 19 + Vite + Tailwind 3 (plain JS, no TypeScript)
 apps/ios/           SwiftUI app with haptics (Xcode 16+, can't be built on Linux)
 supabase/migrations/  database schema
 docs/AUDIT.md       how the three source apps mapped in
+docs/UPGRADE-2026-12.md  the December 2026 upgrade: audit, data plan, navigation
+docs/demo/          clickable demos on made-up data (open the .html file)
+.claude/skills/impeccable  design skill (project only, telemetry off, no hooks)
 docs/design/        redesign handover: HANDOVER.md, mockups (.dc.html), old screenshots
 ```
 
