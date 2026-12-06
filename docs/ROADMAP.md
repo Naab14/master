@@ -10,7 +10,7 @@ the bottom with a date.
 | --- | --- | --- |
 | Shift HQ, Vacations and Boards: Swedish, the shared look and the planning motion (Next item 3) | PR #8 (Features thread), branch `claude/naab14-shift-management-qmu4s9` | Built and checked in a browser; lint, tests and build pass. **Not merged, so not on production yet** |
 | Workforce planning build (brief of 2026-11-09, corrections of 2026-11-10) | PR #6, merged; docs follow-up PR #7, merged 2026-11-15 | **Live on production** (code from commit `b472699`; `main` is at `7731f71`). Google sign-in is active, the owner's Google address is the admin, and **the owner signed in on production and confirmed it works (2026-11-15)** |
-| **Upgrade brief 2026-12-06** (11 requirements below) | Thread "Upgrade Master shift-planning app", branch `claude/project-thread-kdj8el`, one draft PR | Audit, data plan, navigation proposal and demo done (`docs/UPGRADE-2026-12.md`). No app code changed yet. Waiting on the owner: backup destination, one leave record, the 1 January guard |
+| **Upgrade brief 2026-12-06** (11 requirements below) | Thread "Upgrade Master shift-planning app", branch `claude/project-thread-kdj8el`, one draft PR | Audit, data plan, navigation proposal and demo done (`docs/UPGRADE-2026-12.md`). No app code changed yet. Backup taken and restore-tested 2026-12-06 (`app_state_backup_20261206`). Waiting on the owner: one leave record, the 1 January guard |
 | Design foundation (PR #4), Strategy docs (PR #5) | Included in PR #6 | Their commits are part of PR #6; the two PRs were left untouched |
 
 ## Upgrade brief 2026-12-06
@@ -188,3 +188,4 @@ In order.
 | 2026-12-06 | The upgrade brief is tracked in one table in this file; the audit, data plan, sitemap and demo live in `UPGRADE-2026-12.md` | One source of truth; no separate tracker |
 | 2026-12-06 | Neither design PR (#9, #10) is merged wholesale; parts are reused once the navigation is decided | They conflict with each other and with the Vacations branch; #10 overflows on phones |
 | 2026-12-06 | Impeccable is a project-only Claude skill in `.claude/skills/impeccable`, telemetry off, no hooks; never part of the web app | Owner's brief; hooks run outside approval |
+| 2026-12-06 | Fresh backup `app_state_backup_20261206` plus restore test `app_state_restore_test` in the same Supabase project; checksums, counts and sampled records match | Owner's choice; required before any data change in the upgrade |

@@ -57,8 +57,17 @@ both tables, and all 11 are demo-plant names (no real names in previews).
 
 ## 3. Backup, restore test and rollback plan
 
-Not started: it writes to the production database project, so it waits for
-the owner's choice of destination.
+**Done 2026-12-06** (owner chose the Supabase backup table). Tables
+`app_state_backup_20261206` (all 7 sections, with `backed_up_at`) and
+`app_state_restore_test`, both RLS on with no policies and no access for
+`anon`/`authenticated`. Verified: all 7 sections have identical md5, size and
+`version` in live, backup and restore; every workforce collection has the
+same count (29 profiles, 29 memberships, 29 qualification sets, 4 teams,
+3 shift types, 8 patterns, 6 pattern assignments, 20 requirements, 8 skills,
+2 certificates, 2 templates…) and 5 records per collection, picked by id,
+are equal; Vacations 42 operators, 66 blocks, 23 with per-day statuses,
+settings and demand equal; attendance 22 entries. `app_state` was not
+written. Steps as planned:
 
 1. **Snapshot**: copy every `app_state` row into a new table
    `app_state_backup_<date>` in the same project (RLS on, no policies, like
