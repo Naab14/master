@@ -11,7 +11,7 @@ export default {
   'Offline. Editing is paused until the connection is back.': 'Offline. Redigering är pausad tills anslutningen är tillbaka.',
   'That could not be saved: {why}': 'Det gick inte att spara: {why}',
   'Offline — showing saved information': 'Offline — visar sparad information', 'last updated {when}': 'senast uppdaterad {when}', 'editing is paused': 'redigering är pausad', 'Try again': 'Försök igen',
-  'Main navigation': 'Huvudnavigering', 'Filters': 'Filter',
+  'Main navigation': 'Huvudnavigering', 'Filters': 'Filter', 'Filters · {n}': 'Filter · {n}', 'All shifts': 'Alla skift', 'Shifts on {date}': 'Skift den {date}', 'Search name, shift or competency': 'Sök namn, skift eller kompetens', 'Clear filters': 'Rensa filter', 'No one matches these filters': 'Ingen matchar filtren', 'Try another shift, or search for a name, shift or competency.': 'Prova ett annat skift, eller sök efter namn, skift eller kompetens.',
   // Common
   'Save': 'Spara', 'Cancel': 'Avbryt', 'Close': 'Stäng', 'Remove': 'Ta bort', 'Removed': 'Borttagen', 'Edit': 'Ändra', 'Add': 'Lägg till', 'Clear': 'Rensa', 'Back': 'Tillbaka',
   'Confirm': 'Bekräfta', 'Choose…': 'Välj…', 'None': 'Ingen', 'None.': 'Inga.', 'Name': 'Namn', 'Team': 'Lag', 'Teams': 'Lag', 'Date': 'Datum', 'From': 'Från', 'To': 'Till',

@@ -205,6 +205,11 @@
   }
 }
 
+/* ── Schedule filters: shift chips first, then search ─────────────────── */
+.sch-shifts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.sch-shifts .cal__dot { margin: 0; }
+.sch-search { width: 18rem; max-width: 100%; }
+
 /* ── Phones ────────────────────────────────────────────────────────────── */
 .wf-only-sm { display: none; }
 @media (max-width: 640px) {
@@ -219,6 +224,10 @@
   .wf-toolbar > * { flex: none; }
   .wf-toolbar > .flex-1 { display: none; }
   .wf-toolbar--filters[data-open='false'] { display: none; }
+  .wf-toolbar--filters { flex-wrap: wrap; overflow-x: visible; }
+  .sch-shifts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: 1 1 100% !important; }
+  .sch-shifts > * { flex: none; }
+  .sch-search { flex: 1 1 100% !important; width: auto; }
   .wf-body { padding: var(--space-3); }
   .sch { --name: 112px; --row: 36px; }
   .sch__name .wf-avatar { display: none; }

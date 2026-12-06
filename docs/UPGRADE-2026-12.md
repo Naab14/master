@@ -49,7 +49,9 @@ both tables, and all 11 are demo-plant names (no real names in previews).
    entries to `attendance`; Vacations writes week blocks to `vacation`. The
    two don't know about each other.
 3. **12 Vacations operators point at profiles that no longer exist**; 11 of
-   them carry demo-plant names and have 3 leave blocks. These look like the
+   them carry demo-plant names and had 3 leave blocks (rechecked
+   2026-12-06 12:55 UTC: 13 unlinked, all inactive, none with leave; see
+   §5b). These look like the
    "template placeholders" of requirement 6. 1 production profile also has a
    demo-plant surname: the owner should confirm whether it is real.
 4. **The backup is too old.** `app_state_backup_20261110` has only the three
@@ -147,10 +149,67 @@ so switching views keeps the date and team.
 2. **One leave record.** Recommended: dated leave entries (with year) are
    the only saved leave; the Vacations week grid becomes a view of them.
    Existing week blocks are converted once, after the backup, keeping their
-   per-day statuses.
+   per-day statuses. Full proposal in §5a (2026-12-06), awaiting the owner.
 3. **Ship the 1 January guard early.** A code-only fix that reads year-less
    leave blocks as 2026, so nothing moves on 1 January. No data change; it
    needs a merge and deploy before 2027-01-01.
+
+## 5a. Proposal: one leave record (2026-12-06, for the owner's review)
+
+The owner asked for a proposal only. Nothing below is built or migrated.
+
+**Today there are two stores.** Schedule → Plan leave saves one dated entry
+per working day in `attendance` (via `/api/attendance/ops`, conflict-safe
+per entry). Vacations saves week blocks (`startWeek`–`endWeek`, a status,
+optional per-day statuses, and since PR #11 a `year`) inside the whole
+`vacation` section (PUT of the full section). The Schedule reads both and
+merges them for display, so the same leave can exist twice and an edit in
+one place doesn't reach the other.
+
+**Proposal: dated leave entries in `attendance` are the only saved leave.**
+
+| | Today | Proposed |
+| --- | --- | --- |
+| Where leave is saved | `attendance` entries **and** `vacation.vacationBlocks` | `attendance` entries only |
+| Shape | entry per working day; block per week range | entry per working day, grouped by a `leaveId` (one request = one group) |
+| Status | `tentative` flag; block `status` + `dayStatuses` | one `status` per entry: `requested`, `approved`, `declined` (`tentative` stays readable as `requested`) |
+| Year | entries are dated; blocks had none | dates only, so no year problem |
+| Saving | entries per entity; Vacations PUTs the whole section | per entry with its version, so two people editing never overwrite each other |
+| Vacations week grid | its own blocks | a view of the entries, grouped by ISO week; editing a week writes entries |
+| Schedule Day view | reads both | edit one date = change one entry (requirement 5) |
+
+What stays in `vacation`: operators' process certifications, weekly demand
+(`demand`, `demandByYear`) and settings. Those aren't leave.
+
+**Migration, later and only with the owner's go-ahead:**
+
+1. Fresh backup table, restore test, checksums (as on 2026-12-06).
+2. Dry run on a copy in the preview table: each approved/requested block of
+   a **linked** operator becomes entries for that person's working days,
+   keeping per-day statuses; source `vacations`, same `leaveId` per block.
+3. Compare: per person and date, the Schedule's away days before and after
+   must be identical; count of blocks = count of `leaveId` groups.
+4. Production run in one write, then Vacations reads entries. The old
+   blocks stay read-only for one release as a fallback, then are removed.
+5. Blocks of unlinked operators are not converted; they are listed for the
+   owner first (there are none today, §5b).
+
+Open points for the owner: should leave on non-working days (weekends
+inside a vacation week) be saved, or only working days as Plan leave does
+today? Recommended: working days only, so totals match Attendance.
+
+## 5b. Unlinked Vacations operators (review only, 2026-12-06)
+
+Read-only query on production, 12:55 UTC. **13 operators** in Vacations
+have no live People profile: 12 point at a profile id that no longer exists
+and 1 was never linked. All 13 are **inactive**, have **no certifications**
+and **no leave**. 11 carry demo-plant names (the demo plant's generated
+people, ids `p16`–`p20` and `p35`–`p40`) and 2 are named "123" (test
+entries). Every one of the 29 People profiles already has a linked operator,
+so there is **no profile to propose as a match**: the proposal is that none
+of these 13 is a real person, and they can be hidden or removed after the
+owner confirms. Nothing was linked or changed. The names are in the
+project's private files, not in GitHub.
 
 ## 6. Demo
 
