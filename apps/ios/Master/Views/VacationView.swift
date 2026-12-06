@@ -80,7 +80,7 @@ struct VacationView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(op?.name ?? "Unknown").font(.subheadline.bold())
-                            Text("v.\(block.startWeek)–\(block.endWeek) · \(block.status)")
+                            Text(verbatim: "\(block.planYear) · v.\(block.startWeek)–\(block.endWeek) · \(block.status)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
