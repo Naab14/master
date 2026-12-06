@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master: proposed Schedule flow</title>
+<style>
+/* VOICE: a shipped work tool, calm and exact; Master's own Calm theme.
+   IDEA: the real app on desktop and phone side by side, sharing one plan.
+   PICTURE: the two device frames are the page.
+   COLOUR and TYPE: Master tokens (ink #2C2B28, ok/warn/bad, leave blue), Inter + Newsreader titles.
+   LAYOUT: guide strip, then desktop frame and phone frame; stacked under 1100px. */
+:root{color-scheme:light dark;
+--ground:light-dark(#FBFBFA,#15191C);--side:light-dark(#F6F5F3,#1B2024);--panel:light-dark(#FFFFFF,#20262B);--soft:light-dark(#EFEEEB,#2A3136);
+--line:light-dark(#E8E7E4,#343C42);--line2:light-dark(#D6D5D1,#4A535A);--ink:light-dark(#2C2B28,#ECEBE8);--ink2:light-dark(#55544F,#C4C3BE);--ink3:light-dark(#6B6A64,#9E9D97);
+--focus:#2563C9;--prim:light-dark(#2C2B28,#ECEBE8);--onprim:light-dark(#fff,#15191C);
+--okb:light-dark(#DDF0E3,#1E3A2A);--okf:light-dark(#1F6B3E,#8FD6AA);--warnb:light-dark(#FBEACB,#43341A);--warnf:light-dark(#8A4B00,#F2C27A);--badb:light-dark(#F9DAD6,#4A2420);--badf:light-dark(#A3271C,#F4A79F);
+--leave:#3B6FD4;--prev:light-dark(#EAF1FC,#1F2E48);--d:#C98A1B;--e:#3B6FD4;--n:#7A4BC2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soft);color:var(--ink);font:14px/1.45 Inter,'Segoe UI',system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.guide{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:14px max(3vw,14px);background:var(--panel);border-bottom:1px solid var(--line)}
+.guide h1{font:500 22px/1.1 Newsreader,Georgia,serif;margin:0 12px 0 0}
+.guide ol{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;color:var(--ink2);font-size:13px}
+.guide li.done{color:var(--okf);text-decoration:line-through}
+.guide .sp{flex:1}
+.note{font-size:12px;color:var(--ink3)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:24px;padding:20px max(3vw,14px) 40px;align-items:start}
+@media(max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}.phone{justify-self:center}}
+.cap{font-size:12px;color:var(--ink3);margin:0 0 6px}
+.frame{background:var(--ground);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(44,43,40,.08)}
+.desk{display:grid;grid-template-columns:184px minmax(0,1fr);height:640px}
+.phone .frame{width:392px;max-width:100%;height:760px;border-radius:34px;border-width:8px;border-color:var(--ink);display:flex;flex-direction:column}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:14px 0;overflow:auto}
+.brand{font:500 19px Newsreader,Georgia,serif;padding:0 16px 12px}
+.nv{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:7px 16px;text-align:left;color:var(--ink2);font-weight:600}
+.nv[aria-current=page]{background:var(--soft);color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.grp{font-size:11px;color:var(--ink3);padding:12px 16px 2px}
+.lock{margin-left:auto;font-size:11px;color:var(--ink3)}
+main{display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.top h2{font:500 22px Newsreader,Georgia,serif;margin:0 8px 0 0}
+.btn{min-height:34px;border:1px solid var(--line2);background:var(--panel);border-radius:8px;padding:4px 11px;font-weight:600}
+.btn.pri{background:var(--prim);color:var(--onprim);border-color:var(--prim)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:5px 11px;min-height:32px;font-weight:600;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.chip{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:3px 10px;min-height:30px;font-weight:600;font-size:12px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--onprim);border-color:var(--ink)}
+.ctx{font-weight:700}
+.ctx small{font-weight:500;color:var(--ink3);margin-left:6px}
+input.s{border:1px solid var(--line2);border-radius:8px;padding:5px 9px;min-height:32px;background:var(--panel);width:170px}
+select{border:1px solid var(--line2);border-radius:8px;padding:5px 8px;min-height:32px;background:var(--panel)}
+.scroll{overflow:auto;flex:1;position:relative}
+.pin{position:sticky;top:0;z-index:3;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.pin b{font-weight:700}
+.pill{display:inline-flex;gap:4px;align-items:center;border-radius:5px;padding:1px 7px;font-weight:700;font-size:12px;white-space:nowrap}
+.ok{background:var(--okb);color:var(--okf)}.warn{background:var(--warnb);color:var(--warnf)}.bad{background:var(--badb);color:var(--badf)}
+table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+.g th,.g td{border-bottom:1px solid var(--line);padding:0;text-align:center;height:34px}
+.g th{position:sticky;top:41px;background:var(--ground);z-index:2;font-weight:600;color:var(--ink3)}
+.g th button{border:0;background:none;width:100%;height:40px;font-weight:600;color:inherit;line-height:1.1}
+.g th.sel,.g td.sel{background:color-mix(in srgb,var(--focus) 8%,transparent)}
+.g th.sel button{color:var(--focus)}
+.g .nm{text-align:left;padding:0 10px;white-space:nowrap;font-weight:600;position:sticky;left:0;background:var(--ground);z-index:1;width:150px}
+.g tr.team td{background:var(--soft);text-align:left;padding:0 10px;font-weight:700;height:28px}
+.cell{display:inline-grid;place-items:center;width:calc(100% - 6px);max-width:56px;height:26px;border-radius:5px;font-weight:700;border:1px solid transparent;background:none}
+.D{background:color-mix(in srgb,var(--d) 16%,transparent);color:var(--ink)}.E{background:color-mix(in srgb,var(--e) 16%,transparent)}.N{background:color-mix(in srgb,var(--n) 16%,transparent)}
+.lv{background:var(--leave);color:#fff}
+.pv{background:var(--prev);border:1px dashed var(--leave);color:var(--leave)}
+.ph{opacity:.7;font-style:italic}
+.cell.dim{opacity:.25}
+.yr{font-size:10px;color:var(--ink3);display:block}
+.sheet{position:absolute;inset:0 0 0 auto;width:min(420px,100%);background:var(--panel);border-left:1px solid var(--line2);box-shadow:-12px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column;z-index:10;animation:in .2s cubic-bezier(.2,.7,.3,1)}
+.phone .sheet{inset:auto 0 0 0;width:100%;max-height:82%;border-left:0;border-top:1px solid var(--line2);border-radius:16px 16px 0 0;animation-name:up}
+@keyframes in{from{transform:translateX(24px);opacity:0}}@keyframes up{from{transform:translateY(24px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sh{padding:14px 16px;border-bottom:1px solid var(--line)}.sh h3{margin:0;font:500 20px Newsreader,Georgia,serif}
+.sb{padding:12px 16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+.sf{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink3);font-weight:600}
+label.f input{border:1px solid var(--line2);border-radius:8px;padding:6px 8px;background:var(--panel);font-size:14px}
+.imp{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.imp h4{margin:0 0 4px;font-size:13px}
+.imp p{margin:2px 0;font-size:12px;color:var(--ink2)}
+a.lk{color:var(--focus);font-weight:600;cursor:pointer;text-decoration:underline}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--onprim);border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px;z-index:20;white-space:nowrap}
+.pwrap{position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--side)}
+.tabs button{border:0;background:none;min-height:52px;font-size:11px;font-weight:700;color:var(--ink3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabs button[aria-current=page]{color:var(--ink)}
+.tabs i{font-style:normal;font-size:16px}
+.days{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.days button{flex:none;width:46px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:4px 0;font-size:11px;color:var(--ink3);font-weight:600}
+.days button b{display:block;font-size:16px;color:var(--ink)}
+.days button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.plist li .cell{width:auto;min-width:44px;padding:0 6px}
+.plist .who{flex:1;font-weight:600}
+.plist .q{font-size:11px;color:var(--ink3);font-weight:500;display:block}
+.hscroll{display:flex;gap:6px;overflow-x:auto;padding:6px 12px}
+.hscroll>*{flex:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 16px}
+.card h3{margin:0 0 6px;font:500 18px Newsreader,Georgia,serif}
+.card ul{margin:0;padding-left:18px}
+.more a{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="guide">
+  <h1 id="ttl">Proposed Schedule flow</h1>
+  <ol id="steps"></ol>
+  <span class="sp"></span>
+  <span class="note" id="saved"></span>
+  <div class="seg" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="sv" aria-pressed="false">SV</button></div>
+  <button class="btn" id="reload">Reload</button>
+  <button class="btn" id="reset">Reset demo</button>
+</header>
+<p class="note" style="margin:8px max(3vw,14px) 0" id="disc">Made-up people and lines. Desktop and phone share one plan, so a change in one shows in the other. Confirm saves only in this browser; nothing reaches Master.</p>
+<div class="stage">
+  <section><p class="cap" id="capd">Desktop · sidebar</p><div class="frame desk" id="desk"></div></section>
+  <section class="phone"><p class="cap" id="capp">Phone · bottom tabs</p><div class="frame" id="ph"></div></section>
+</div>
+<script>
+{
+const SV={'Proposed Schedule flow':'Föreslaget schemaflöde','Today':'Idag','Schedule':'Schema','People':'Personer','Attendance':'Närvaro','Shift HQ':'Shift HQ','More':'Mer','Training':'Utbildning','Boards':'Tavlor','Sketches':'Skisser','Setup':'Inställningar','Access':'Behörighet','Admin':'Admin','Shifts':'Skift','Vacation':'Semester','Staffing':'Bemanning','Day':'Dag','Week':'Vecka','Evening':'Kväll','Night':'Natt','All teams':'Alla lag','Search shift or certification':'Sök skift eller behörighet','Plan leave':'Planera ledighet','Preview coverage':'Förhandsgranska bemanning','Cancel':'Avbryt','Confirm leave':'Bekräfta ledighet','Person':'Person','From':'Från','To':'Till','Before':'Före','After':'Efter','possible':'möjliga','needed':'behövs','Qualification gap':'Kompetensglapp','Short':'Underbemannat','Covered':'Täckt','Nothing was saved.':'Inget sparades.','Leave saved (demo only).':'Ledighet sparad (endast demo).','Saved plan':'Sparad plan','leave periods':'ledighetsperioder','Reload':'Ladda om','Reset demo':'Återställ demo','Gaps in the next 14 days':'Glapp kommande 14 dagar','No gaps.':'Inga glapp.','Open in Schedule':'Öppna i schemat','On leave':'Ledig','Placeholder':'Platshållare','Remove placeholder':'Ta bort platshållare','Preview only: not saved until you confirm.':'Endast förhandsvisning: sparas inte förrän du bekräftar.','Headcount is enough, but':'Antalet räcker, men','is missing.':'saknas.','Open Schedule':'Öppna Schema','Go to Tue 5 Jan 2027':'Gå till tis 5 jan 2027','Switch to Vacation':'Byt till Semester','Tap Bo Dalmyr on that day':'Tryck på Bo Dalmyr den dagen','Cancel, then Reload':'Avbryt, sedan Ladda om','Line':'Linje','Who is away today':'Vem är borta idag','Profile, team and qualifications. One record used everywhere; links to this person\'s schedule.':'Profil, lag och kompetenser. En post som används överallt; länkar till personens schema.','Open schedule for':'Öppna schema för','Kept one tap away: daily register for team leads.':'Ett tryck bort: daglig registrering för lagledare.','Used less often; one level down.':'Används mer sällan; en nivå ned.','Admins only':'Endast admin'};
+let lang='en';const t=s=>lang==='sv'?(SV[s]||s):s;
+const SHIFTS={D:{n:'Day',h:'06–14'},E:{n:'Evening',h:'14–22'},N:{n:'Night',h:'22–06'}};
+const TEAMS=[{id:'blue',n:'Blue'},{id:'red',n:'Red'},{id:'green',n:'Green'}];
+const P=[['bo','Bo Dalmyr','blue',['Serialization','Inspection']],['cleo','Cleo Cederhav','blue',['Labelling']],['ebba','Ebba Ekstrand','blue',['Inspection']],['hugo','Hugo Fjällros','blue',['Capsuling']],['idun','Idun Ekstrand','blue',['Labelling']],['lova','Lova Fjällros','blue',['Inspection']],['nora','Nora Hedvall','blue',['Serialization']],
+['alva','Alva Almkvist','red',['Serialization']],['dag','Dag Bergfalk','red',['Labelling']],['greta','Greta Granlid','red',['Inspection','Serialization']],['jarl','Jarl Hedvall','red',['Capsuling']],['malte','Malte Ekstrand','red',['Labelling']],['pim','Pim Bergfalk','red',['Inspection']],['ph7','Placeholder · Red 7','red',[],true],
+['kaj','Kaj Granlid','green',['Serialization']],['six','Sixten Dalmyr','green',['Inspection']],['tyra','Tyra Cederhav','green',['Serialization']]].map(([id,name,team,q,ph])=>({id,name,team,q,ph:!!ph}));
+const LINES={D:[['Line 4 Packaging',3,'Serialization'],['Line 5 Labelling',2,'Labelling']],E:[['Line 4 Packaging',3,'Serialization'],['Line 5 Labelling',2,'Labelling']],N:[['Line 4 Packaging',2,'Serialization']]};
+const BASE={leave:[{p:'nora',from:'2027-01-04',to:'2027-01-08'},{p:'greta',from:'2026-12-21',to:'2026-12-31'},{p:'kaj',from:'2026-12-14',to:'2026-12-17'},{p:'tyra',from:'2026-12-15',to:'2026-12-15'}],removed:[]};
+const KEY='master-demo-plan';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(BASE)}catch{return structuredClone(BASE)}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(plan))}catch{}};
+let plan=load();
+const S={route:'today',view:'shifts',zoom:'week',date:'2026-12-08',team:'all',shift:new Set(),q:'',preview:null,toast:'',steps:new Set()};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const wd=s=>(pd(s).getDay()+6)%7;
+const monday=s=>add(s,-wd(s));
+const isoWeek=s=>{const d=pd(s);d.setDate(d.getDate()+3-wd(s));const y=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-y)/864e5-3+(y.getDay()+6)%7)/7)};
+const loc=()=>lang==='sv'?'sv-SE':'en-GB';
+const fmt=(s,o)=>pd(s).toLocaleDateString(loc(),o);
+/* Pattern: Blue days in odd ISO weeks, evenings in even; Red the opposite; Green nights Mon–Thu. */
+function shiftOf(p,s){const w=wd(s);if(p.team==='green')return w<4?'N':null;if(w>4)return null;const odd=isoWeek(s)%2===1;return (p.team==='blue')===odd?'D':'E'}
+const onLeave=(p,s,extra)=>[...plan.leave,...(extra?[extra]:[])].some(l=>l.p===p.id&&s>=l.from&&s<=l.to);
+const inPlan=p=>!plan.removed.includes(p.id);
+/* Possible coverage for a date and shift: headcount and one qualified person per line, never one person twice. */
+const runs=(s,sh)=>sh==='N'?wd(s)<4:wd(s)<5;
+function cover(s,sh,extra){const lines=runs(s,sh)?LINES[sh]||[]:[];const ppl=P.filter(p=>inPlan(p)&&!p.ph&&shiftOf(p,s)===sh&&!onLeave(p,s,extra));
+ const need=lines.reduce((a,l)=>a+l[1],0);const used=new Set();
+ const res=lines.map(([name,n,q])=>{const c=ppl.find(p=>!used.has(p.id)&&p.q.includes(q));if(c)used.add(c.id);return{name,n,q,qual:c?1:0}});
+ return{have:ppl.length,need,lines:res,gap:ppl.length<need?'short':res.some(r=>!r.qual)?'qual':need?'ok':'none'}}
+const status=c=>c.gap==='short'?`<span class="pill bad">${t('Short')}</span>`:c.gap==='qual'?`<span class="pill warn">${t('Qualification gap')}</span>`:c.gap==='ok'?`<span class="pill ok">${t('Covered')}</span>`:'';
+const vis=p=>inPlan(p)&&(S.team==='all'||p.team===S.team);
+function matches(p,s){if(!vis(p))return false;const sh=shiftOf(p,s);if(S.shift.size&&!S.shift.has(sh))return false;if(S.q){const q=S.q.toLowerCase();const shName=sh?t(SHIFTS[sh].n).toLowerCase():'';if(!(p.name.toLowerCase().includes(q)||p.q.some(x=>x.toLowerCase().includes(q))||shName.startsWith(q)))return false}return true}
+const days=()=>S.zoom==='day'?[S.date]:Array.from({length:7},(_,i)=>add(monday(S.date),i));
+const step=n=>{S.steps.add(n)};
+function cellHtml(p,s){const sh=shiftOf(p,s);const pv=S.preview&&S.preview.p===p.id&&s>=S.preview.from&&s<=S.preview.to;
+ if(p.ph)return `<span class="cell ph">${sh||''}</span>`;
+ if(S.view==='vacation'){if(onLeave(p,s))return `<button class="cell lv" data-cell="${p.id}|${s}" aria-label="${p.name} ${s} ${t('On leave')}">▬</button>`;if(pv)return `<span class="cell pv">?</span>`;return `<button class="cell ${sh||''} ${sh?'':'dim'}" data-cell="${p.id}|${s}" aria-label="${t('Plan leave')} ${p.name} ${s}">${sh||'·'}</button>`}
+ if(onLeave(p,s))return `<span class="cell lv">▬</span>`;return sh?`<span class="cell ${sh}">${sh}</span>`:''}
+function pinHtml(){const s=S.date;const ks=Object.keys(SHIFTS).filter(k=>!S.shift.size||S.shift.has(k));
+ return `<div class="pin" aria-label="${t('Staffing')}"><b>${fmt(s,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</b>${ks.map(k=>{const c=cover(s,k,S.preview);return c.need?`<span>${t(SHIFTS[k].n)} <b>${c.have}</b>/${c.need} ${status(c)}</span>`:''}).join('')}</div>`}
+function toolbar(phone){const ds=days();const label=S.zoom==='day'?fmt(S.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):`${fmt(ds[0],{day:'numeric',month:'short',year:ds[0].slice(0,4)!==ds[6].slice(0,4)?'numeric':undefined})} – ${fmt(ds[6],{day:'numeric',month:'short',year:'numeric'})}`;
+ return `<div class="top">${phone?'':`<h2>${t('Schedule')}</h2>`}<button class="btn" data-nav="-1" aria-label="previous">‹</button><button class="btn" data-today>${t('Today')}</button><button class="btn" data-nav="1" aria-label="next">›</button><span class="ctx">${label}<small>${lang==='sv'?'v.':'wk'} ${isoWeek(S.date)}</small></span>
+ <div class="seg" role="group" aria-label="zoom">${['day','week'].map(z=>`<button data-zoom="${z}" aria-pressed="${S.zoom===z}">${t(z==='day'?'Day':'Week')}</button>`).join('')}</div>
+ <div class="seg" role="group" aria-label="view">${['shifts','vacation','staffing'].map(v=>`<button data-view="${v}" aria-pressed="${S.view===v}">${t(v[0].toUpperCase()+v.slice(1))}</button>`).join('')}</div>
+ ${phone?'':`<select data-team aria-label="team"><option value="all">${t('All teams')}</option>${TEAMS.map(x=>`<option value="${x.id}" ${S.team===x.id?'selected':''}>${x.n}</option>`).join('')}</select>`}
+ <div class="${phone?'hscroll':''}" style="display:flex;gap:6px">${Object.keys(SHIFTS).map(k=>`<button class="chip" data-shift="${k}" aria-pressed="${S.shift.has(k)}">${t(SHIFTS[k].n)} ${SHIFTS[k].h}</button>`).join('')}</div>
+ <input class="s" data-q placeholder="${t('Search shift or certification')}" value="${S.q.replace(/"/g,'&quot;')}"></div>`}
+function staffingRows(ds){return Object.keys(SHIFTS).filter(k=>!S.shift.size||S.shift.has(k)).flatMap(k=>LINES[k].map((l,i)=>`<tr><td class="nm">${t(SHIFTS[k].n)} · ${l[0]}</td>${ds.map(s=>{const c=cover(s,k,S.preview);if(!c.need)return `<td class="${s===S.date?'sel':''}"></td>`;const r=c.lines[i];return `<td class="${s===S.date?'sel':''}"><span class="pill ${r.qual?(c.gap==='short'?'bad':'ok'):'warn'}" title="${r.q}">${r.qual?'✓':'!'} ${r.q.slice(0,3)}</span></td>`}).join('')}</tr>`)).join('')}
+function grid(){const ds=days();let rows='';
+ if(S.view==='staffing')rows=staffingRows(ds);
+ else for(const tm of TEAMS){const ps=P.filter(p=>ds.some(s=>matches(p,s))&&p.team===tm.id);if(!ps.length)continue;rows+=`<tr class="team"><td colspan="${ds.length+1}">${tm.n} · ${ps.length}</td></tr>`+ps.map(p=>`<tr><td class="nm">${p.name}${p.ph?` <button class="chip" data-rm="${p.id}">${t('Remove placeholder')}</button>`:''}</td>${ds.map(s=>`<td class="${s===S.date?'sel':''}">${cellHtml(p,s)}</td>`).join('')}</tr>`).join('')}
+ return `<table class="g"><thead><tr><th class="nm"></th>${ds.map(s=>`<th class="${s===S.date?'sel':''}"><button data-day="${s}">${fmt(s,{weekday:'short'})}<br>${fmt(s,{day:'numeric',month:'short'})}${s.endsWith('-01-01')||s===ds[0]?`<span class="yr">${s.slice(0,4)}</span>`:''}</button></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`}
+function sheet(){const v=S.preview;if(!v)return'';const p=P.find(x=>x.id===v.p);const ks=[...new Set(days().concat(v.from).map(s=>shiftOf(p,s)).filter(Boolean))];const rng=[];for(let s=v.from;s<=v.to;s=add(s,1))if(shiftOf(p,s))rng.push(s);
+ const imp=rng.map(s=>{const k=shiftOf(p,s);const b=cover(s,k),a=cover(s,k,v);const miss=a.lines.filter(l=>!l.qual).map(l=>`${l.name}: ${l.q}`);return `<div class="imp"><h4>${fmt(s,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · ${t(SHIFTS[k].n)} ${SHIFTS[k].h}</h4><p>${t('Before')}: <b>${b.have}</b> ${t('possible')} / ${b.need} ${t('needed')} ${status(b)}</p><p>${t('After')}: <b>${a.have}</b> ${t('possible')} / ${a.need} ${t('needed')} ${status(a)}</p>${a.gap==='qual'?`<p>${t('Headcount is enough, but')} ${miss.join(', ')} ${t('is missing.')} <a class="lk" data-goto="${s}|${k}">${t('Open in Schedule')}</a></p>`:''}</div>`}).join('');
+ return `<div class="sheet" role="dialog" aria-label="${t('Plan leave')}"><div class="sh"><h3>${t('Plan leave')}</h3><p class="note">${t('Preview only: not saved until you confirm.')}</p></div><div class="sb"><div class="row"><label class="f">${t('Person')}<input value="${p.name}" readonly></label><label class="f">${t('From')}<input type="date" data-from value="${v.from}"></label><label class="f">${t('To')}<input type="date" data-to value="${v.to}" min="${v.from}"></label></div><h4 style="margin:4px 0 0">${t('Preview coverage')}</h4>${imp||`<p class="note">—</p>`}</div><div class="sf"><button class="btn" data-cancel>${t('Cancel')}</button><button class="btn pri" data-confirm>${t('Confirm leave')}</button></div></div>`}
+function today(){const out=[];for(let i=0;i<14&&out.length<6;i++){const s=add(S.date,i);for(const k of Object.keys(SHIFTS)){const c=cover(s,k);if(c.need&&c.gap!=='ok')out.push([s,k,c])}}
+ const away=P.filter(p=>onLeave(p,S.date)).map(p=>p.name);
+ return `<div class="top"><h2>${t('Today')}</h2><span class="ctx">${fmt(S.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div><div class="scroll">${pinHtml()}<div class="card"><h3>${t('Gaps in the next 14 days')}</h3>${out.length?`<ul>${out.map(([s,k,c])=>`<li>${fmt(s,{weekday:'short',day:'numeric',month:'short'})} · ${t(SHIFTS[k].n)} · ${c.have}/${c.need} ${status(c)} <a class="lk" data-goto="${s}|${k}">${t('Open in Schedule')}</a></li>`).join('')}</ul>`:`<p>${t('No gaps.')}</p>`}</div><div class="card"><h3>${t('Who is away today')}</h3><p>${away.join(', ')||'—'}</p></div></div>`}
+function other(r){const txt={people:t('Profile, team and qualifications. One record used everywhere; links to this person\'s schedule.'),attendance:t('Kept one tap away: daily register for team leads.')}[r]||t('Used less often; one level down.');
+ const more=r==='more'?`<div class="card more">${['Shift HQ','Training','Boards','Sketches','Setup'].map(x=>`<a>${t(x)}<span>›</span></a>`).join('')}<a>${t('Access')}<span class="lock">${t('Admins only')}</span></a></div>`:'';
+ const ppl=r==='people'?`<div class="card">${P.filter(p=>!p.ph).slice(0,7).map(p=>`<p>${p.name} · ${p.q.join(', ')} <a class="lk" data-person="${p.id}">${t('Open schedule for')} ${p.name.split(' ')[0]}</a></p>`).join('')}</div>`:'';
+ const ttl={shifthq:'Shift HQ'}[r]||r[0].toUpperCase()+r.slice(1);return `<div class="top"><h2>${t(ttl)}</h2></div><div class="scroll"><p class="card">${txt}</p>${ppl}${more}</div>`}
+const NAV=[['today','Today','◈'],['schedule','Schedule','▤'],['people','People','☺'],['attendance','Attendance','✓'],['shifthq','Shift HQ','▦']];
+function desktop(){const r=S.route;return `<nav class="side" aria-label="main"><div class="brand">Master</div>${NAV.map(([id,l,i])=>`<button class="nv" data-route="${id}" ${r===id?'aria-current="page"':''}>${i} ${t(l)}</button>`).join('')}<div class="grp">${t('More')}</div>${[['training','Training'],['boards','Boards'],['sketches','Sketches']].map(([id,l])=>`<button class="nv" data-route="${id}" ${r===id?'aria-current="page"':''}>${t(l)}</button>`).join('')}<div class="grp">${t('Admin')}</div><button class="nv" data-route="setup" ${r==='setup'?'aria-current="page"':''}>${t('Setup')}</button><button class="nv" data-route="access">${t('Access')}<span class="lock">🔒</span></button></nav>
+ <main style="position:relative">${r==='today'?today():r==='schedule'?toolbar(false)+`<div class="scroll">${pinHtml()}${grid()}</div>`:other(r)}${r==='schedule'?sheet():''}${S.toast?`<div class="toast" role="status">${S.toast}</div>`:''}</main>`}
+function phone(){const r=S.route;const ds=Array.from({length:7},(_,i)=>add(monday(S.date),i));let body;
+ if(r==='schedule'){const ps=P.filter(p=>matches(p,S.date)&&(S.view!=='shifts'||shiftOf(p,S.date)||p.ph));
+  body=toolbar(true).replace('class="top"','class="top" style="padding:8px 12px;gap:6px"')+`<div class="days">${ds.map(s=>`<button data-day="${s}" aria-pressed="${s===S.date}">${fmt(s,{weekday:'short'})}<b>${pd(s).getDate()}</b>${s.endsWith('-01-01')?s.slice(0,4):''}</button>`).join('')}</div><div class="scroll">${pinHtml()}${S.view==='staffing'?`<ul class="plist">${Object.keys(SHIFTS).filter(k=>!S.shift.size||S.shift.has(k)).map(k=>{const c=cover(S.date,k,S.preview);return c.need?`<li><span class="who">${t(SHIFTS[k].n)}<span class="q">${c.lines.map(l=>`${l.name}: ${l.qual?'✓':'!'} ${l.q}`).join(' · ')}</span></span>${c.have}/${c.need} ${status(c)}</li>`:''}).join('')}</ul>`:`<ul class="plist">${ps.map(p=>`<li><span class="who">${p.name}<span class="q">${TEAMS.find(x=>x.id===p.team).n} · ${p.q.join(', ')||t('Placeholder')}</span></span>${cellHtml(p,S.date)}</li>`).join('')}</ul>`}</div>${sheet()}`}
+ else body=r==='today'?today():other(r);
+ return `<div class="pwrap">${body}${S.toast?`<div class="toast" role="status">${S.toast}</div>`:''}</div><nav class="tabs" aria-label="main">${[['today','Today','◈'],['schedule','Schedule','▤'],['people','People','☺'],['attendance','Attendance','✓'],['more','More','⋯']].map(([id,l,i])=>`<button data-route="${id}" ${(r===id||(id==='more'&&!['today','schedule','people','attendance'].includes(r)))?'aria-current="page"':''}><i>${i}</i>${t(l)}</button>`).join('')}</nav>`}
+const STEPS=['Open Schedule','Go to Tue 5 Jan 2027','Switch to Vacation','Tap Bo Dalmyr on that day','Cancel, then Reload'];
+function render(){document.documentElement.lang=lang;const a=document.activeElement;const keep=a&&a.dataset&&('q' in a.dataset)?[a.closest('.frame')?.id,a.selectionStart]:null;
+ document.getElementById('desk').innerHTML=desktop();document.getElementById('ph').innerHTML=phone();
+ document.getElementById('steps').innerHTML=STEPS.map((s,i)=>`<li class="${S.steps.has(i)?'done':''}">${i+1}. ${t(s)}</li>`).join('');
+ document.getElementById('ttl').textContent=t('Proposed Schedule flow');
+ document.getElementById('saved').textContent=`${t('Saved plan')}: ${plan.leave.length} ${t('leave periods')}`;
+ document.getElementById('reload').textContent=t('Reload');document.getElementById('reset').textContent=t('Reset demo');
+ if(keep&&keep[0]){const i=document.querySelector(`#${keep[0]} [data-q]`);if(i){i.focus();i.setSelectionRange(keep[1],keep[1])}}}
+let tt;const toast=m=>{S.toast=m;render();clearTimeout(tt);tt=setTimeout(()=>{S.toast='';render()},2600)};
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+ if(d.route){S.route=d.route;S.preview=null;if(d.route==='schedule')step(0)}
+ else if(d.nav){S.date=add(S.date,(S.zoom==='day'?1:7)*Number(d.nav));S.preview=null}
+ else if('today' in d){S.date='2026-12-08'}
+ else if(d.zoom)S.zoom=d.zoom;
+ else if(d.view){S.view=d.view;if(d.view==='vacation')step(2)}
+ else if(d.shift){S.shift.has(d.shift)?S.shift.delete(d.shift):S.shift.add(d.shift)}
+ else if(d.day){S.date=d.day}
+ else if(d.cell){const[p,s]=d.cell.split('|');S.date=s;if(!onLeave(P.find(x=>x.id===p),s)){S.preview={p,from:s,to:s};if(p==='bo'&&s==='2027-01-05')step(3)}}
+ else if('cancel' in d){S.preview=null;step(4);return toast(t('Nothing was saved.'))}
+ else if('confirm' in d){plan.leave.push(S.preview);S.preview=null;save();return toast(t('Leave saved (demo only).'))}
+ else if(d.goto){const[s,k]=d.goto.split('|');S.route='schedule';S.view='staffing';S.date=s;S.zoom='day';S.shift=new Set([k]);S.preview=null}
+ else if(d.person){const p=P.find(x=>x.id===d.person);S.route='schedule';S.team=p.team;S.q=p.name;S.view='shifts'}
+ else if(d.rm){plan.removed.push(d.rm);save()}
+ else if(b.id==='en'||b.id==='sv'){lang=b.id;document.getElementById('en').setAttribute('aria-pressed',lang==='en');document.getElementById('sv').setAttribute('aria-pressed',lang==='sv')}
+ else if(b.id==='reload'){plan=load();S.preview=null}
+ else if(b.id==='reset'){plan=structuredClone(BASE);save();S.steps.clear();S.preview=null;S.date='2026-12-08';S.route='today'}
+ else return;
+ if(S.date==='2027-01-05')step(1);render()});
+document.addEventListener('change',e=>{const d=e.target.dataset;if('team' in d){S.team=e.target.value;render()}else if('from' in d&&S.preview){S.preview.from=e.target.value;if(S.preview.to<S.preview.from)S.preview.to=S.preview.from;render()}else if('to' in d&&S.preview){S.preview.to=e.target.value<S.preview.from?S.preview.from:e.target.value;render()}});
+document.addEventListener('input',e=>{if('q' in e.target.dataset){S.q=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.preview){S.preview=null;toast(t('Nothing was saved.'))}});
+render();
+}
+</script>
+</body>
+</html>

@@ -10,7 +10,35 @@ the bottom with a date.
 | --- | --- | --- |
 | Shift HQ, Vacations and Boards: Swedish, the shared look and the planning motion (Next item 3) | PR #8 (Features thread), branch `claude/naab14-shift-management-qmu4s9` | Built and checked in a browser; lint, tests and build pass. **Not merged, so not on production yet** |
 | Workforce planning build (brief of 2026-11-09, corrections of 2026-11-10) | PR #6, merged; docs follow-up PR #7, merged 2026-11-15 | **Live on production** (code from commit `b472699`; `main` is at `7731f71`). Google sign-in is active, the owner's Google address is the admin, and **the owner signed in on production and confirmed it works (2026-11-15)** |
+| **Upgrade brief 2026-12-06** (11 requirements below) | Thread "Upgrade Master shift-planning app", branch `claude/project-thread-kdj8el`, one draft PR | Audit, data plan, navigation proposal and demo done (`docs/UPGRADE-2026-12.md`). No app code changed yet. Waiting on the owner: backup destination, one leave record, the 1 January guard |
 | Design foundation (PR #4), Strategy docs (PR #5) | Included in PR #6 | Their commits are part of PR #6; the two PRs were left untouched |
+
+## Upgrade brief 2026-12-06
+
+The single tracker for the owner's brief of 2026-12-06. Background, the
+audit and the navigation proposal: [`UPGRADE-2026-12.md`](UPGRADE-2026-12.md).
+Order: A (read-only calendar and navigation) → B (only after the backup is
+restored and verified) → C. The old flow stays available until the new one
+passes its tests. "Verified" means checked in Claude's local run on made-up
+data unless it says production.
+
+| # | Requirement | Status (2026-12-06) | Source today | Change needed | Acceptance test | Depends on |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Cross-year calendar; day/week zoom; pick one day while zoomed out | **Partly built.** Schedule crosses years (verified: 30 Nov–3 Jan 2027). Vacations has no year (weeks 1–52) and the Schedule reads its leave as the *current* year, so all 2026 leave moves to 2027 on 1 January | `main` | Code guard now (year-less blocks read as 2026); then store a year on leave (with item 7); click a day header to select it in week zoom | Step Dec 2026 → Jan 2027 in Shifts and Vacation views on desktop and phone; with the clock set to 2027-01-02, 2026 leave stays in 2026; 5 Jan 2027 selectable | Guard: none. Year on leave: backup |
+| 2 | Filter by shift first; search by shift or certification | **Not built.** Team, employment and competency filters exist | `main` | Shift chips first in the toolbar; one search box over shift names and certifications | "Night" shows only night rows; "serial" lists Serialization-qualified people; filters remembered | — |
+| 3 | Group by shift or group; configure each shift independently | **Partly built.** Grouped by team only; shift types per process are configurable in Setup | `main` | Group-by switch (team or shift); check each shift's name, times and colour edit on its own | Switch grouping, reload, same grouping; editing Evening changes nothing on Day | 10 |
+| 4 | Staffing pinned while scrolling, not covering controls on phone | **Partly built.** Coverage rows pinned at the bottom; on phone they take a fifth of the screen and show no qualification | `main`; PR #10 has tick marks | Pinned strip for the selected day under the toolbar, collapsible on phone | Scroll 40 rows on desktop and phone: strip stays, no button covered | 7 (same numbers) |
+| 5 | Edit one vacation date in Day view without changing other dates | **Partly built.** Vacations has per-day statuses (23 production blocks use them); Schedule leave is per day already | `main` | In Schedule's Vacation view, change or remove one date | Edit 5 Jan in a 4–8 Jan block: the other 4 days unchanged after reload | Backup; one leave record |
+| 6 | Remove identified template placeholders from plan and coverage; never a real person | **Not built.** Production has 12 Vacations operators linked to deleted profiles (11 with demo-plant names, 3 leave blocks) | — | Mark placeholders by id; "Remove placeholder" only on marked rows; owner confirms the list | Removed rows leave plan and coverage; the action never appears on a real profile; undo works | Backup; owner confirms list |
+| 7 | Confirmed leave in Schedule; preview never saves; Today = Schedule; qualification gaps per line | **Partly built.** Schedule's Plan leave previews coverage and Cancel saves nothing (verified desktop and phone, after reload). Leave lives in two stores | `main`; demo in `docs/demo/` | One leave record with dates; Vacation view in Schedule; qualification gap shown even with enough people; links to day, shift and line; Today uses the same calculation | Preview → Cancel → reload: saved plan unchanged; Confirm → reload: saved; Today and Schedule totals equal for the same date and shift; existing leave count unchanged after migration | 1, backup, owner decision on leave record |
+| 8 | Signed-in shift manager not findable; permission-aware search and pickers | **Investigated in code, not on production.** Access users, People profiles and Boards members are three separate lists; the Kanban picker uses Boards' free-text names | `main` | Link an access user to a person; pickers search people the caller may see | Invite a test manager on the preview: findable in People, Schedule and the Kanban picker; a team lead sees only own teams | — |
+| 9 | Profile pictures and a built-in avatar set, manual or random | **Not built.** Initials only | — | Built-in set first (no storage); uploads need a storage decision | Pick, randomise, reload: same avatar everywhere | Owner: where uploads may be stored |
+| 10 | Team names configurable everywhere; no hard-coded colours or numbers | **Partly built.** Planning teams are configurable; Vacations still uses S1/S2 | `main`; branch `claude/vacations-planning-model` (no PR) | Adopt that branch's model after the leave decision | Rename a team: every screen shows the new name; no S1/S2 left | One leave record |
+| 11 | Attendance: Enter moves to the next person; OB kept separate | **Not checked yet.** OB correctly says "OB rules not configured" | `main` | Enter moves focus to the next person's field; OB inputs list in `UPGRADE-2026-12.md` §8 | Keyboard only: Enter walks the list top to bottom on desktop; phone keyboard "next" does the same | OB: owner's rules |
+
+Cross-cutting: backup and restore test (`UPGRADE-2026-12.md` §3) before any
+item marked "Backup"; navigation per §4 of that file; Impeccable init,
+critique and audit in a new Claude Code session (§7).
 
 ## Status by requirement
 
@@ -157,3 +185,6 @@ In order.
 | 2026-11-15 | In Shift HQ a delete happens at once and is undone from the message; the app's own dialog is used only where Undo is not possible (deleting a board or a group with items) or the change is large (reset, remove operator) | Everyday work must not be slowed by questions (D3); browser pop-ups were untranslated and unstyled |
 | 2026-11-15 | Shift HQ's weekly-review PDF download is kept and translated | It existed before the brief and is a file download, not the print workflow that was removed |
 | 2026-11-15 | Text stored as data (task and log categories, leave statuses) stays English in the saved data and is translated when shown | No data migration; old data keeps working in both languages |
+| 2026-12-06 | The upgrade brief is tracked in one table in this file; the audit, data plan, sitemap and demo live in `UPGRADE-2026-12.md` | One source of truth; no separate tracker |
+| 2026-12-06 | Neither design PR (#9, #10) is merged wholesale; parts are reused once the navigation is decided | They conflict with each other and with the Vacations branch; #10 overflows on phones |
+| 2026-12-06 | Impeccable is a project-only Claude skill in `.claude/skills/impeccable`, telemetry off, no hooks; never part of the web app | Owner's brief; hooks run outside approval |

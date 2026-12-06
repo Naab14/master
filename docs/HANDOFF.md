@@ -2,7 +2,18 @@
 
 The exact checkpoint for the next session. **Read this and run
 `git status` before doing anything else.** Don't restart or redo finished
-work. Last updated 2026-11-15.
+work. Last updated 2026-12-06.
+
+## Upgrade brief 2026-12-06 (current)
+
+Thread "Upgrade Master shift-planning app", branch `claude/project-thread-kdj8el`,
+one draft PR. Done: audit of `main`, PR #9, PR #10 and the Vacations branch;
+read-only data counts; navigation proposal; clickable demo
+(`docs/demo/schedule-flow.html`); Impeccable skill files. Tracker: `ROADMAP.md`
+→ "Upgrade brief 2026-12-06". Details: `UPGRADE-2026-12.md`. **No production
+data written, no app code changed.** Urgent: Vacations leave moves a year on
+2027-01-01 (§2 of that file). Waiting on the owner: backup destination, one
+leave record, approval to ship the 1 January guard.
 
 ## Where things are
 
