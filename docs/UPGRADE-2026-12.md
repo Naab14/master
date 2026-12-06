@@ -154,9 +154,10 @@ so switching views keeps the date and team.
    leave blocks as 2026, so nothing moves on 1 January. No data change; it
    needs a merge and deploy before 2027-01-01.
 
-## 5a. Proposal: one leave record (2026-12-06, for the owner's review)
+## 5a. One leave record (approved by the owner 2026-12-06)
 
-The owner asked for a proposal only. Nothing below is built or migrated.
+The owner approved this design on 2026-12-06. Nothing below is built or
+migrated yet; the production migration needs its own go-ahead.
 
 **Today there are two stores.** Schedule → Plan leave saves one dated entry
 per working day in `attendance` (via `/api/attendance/ops`, conflict-safe
@@ -206,9 +207,9 @@ and 1 was never linked. All 13 are **inactive**, have **no certifications**
 and **no leave**. 11 carry demo-plant names (the demo plant's generated
 people, ids `p16`–`p20` and `p35`–`p40`) and 2 are named "123" (test
 entries). Every one of the 29 People profiles already has a linked operator,
-so there is **no profile to propose as a match**: the proposal is that none
-of these 13 is a real person, and they can be hidden or removed after the
-owner confirms. Nothing was linked or changed. The names are in the
+so there is **no profile to propose as a match**. The owner confirmed
+(2026-12-06) that none of these 13 is a real person; hiding or removing
+them still needs its own go-ahead. Nothing was linked or changed. The names are in the
 project's private files, not in GitHub.
 
 ## 6. Demo

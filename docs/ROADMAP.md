@@ -191,3 +191,5 @@ In order.
 | 2026-12-06 | Fresh backup `app_state_backup_20261206` plus restore test `app_state_restore_test` in the same Supabase project; checksums, counts and sampled records match | Owner's choice; required before any data change in the upgrade |
 | 2026-12-06 | Scope for now: web app and mobile browser only. The iOS app and OB rules are out of scope until the owner says otherwise | Owner, after PR #11 went live |
 | 2026-12-06 | Schedule's shift filter looks at one day (today, or the first day shown), not the whole range | Teams rotate; over two or more weeks almost everyone works every shift, so a range filter hid nobody (demo plant: 36 of 40 on Night) |
+| 2026-12-06 | One leave record: dated leave entries in `attendance` are the only saved leave; Vacations becomes a week view of them (`UPGRADE-2026-12.md` §5a). The data migration itself still needs its own go-ahead | Owner approved the proposal; ends double leave and the year problem |
+| 2026-12-06 | The 13 unlinked Vacations operators are not real people (demo leftovers and "123" tests). Hiding or removing them still needs its own go-ahead | Owner confirmed after the read-only review (§5b) |
