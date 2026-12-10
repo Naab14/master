@@ -289,7 +289,7 @@ function route(method, pathname, body, s, ctx = {}) {
   const readOrWrite = (tool) => need(`${tool}.view`) || (method === 'GET' ? null : need(`${tool}.edit`));
 
   if (method === 'GET' && pathname === '/api/me') {
-    return out(200, { email: user.email, name: user.name, role: user.role, teams: user.teams, personId: user.personId, permissions: access.permissionsOf(user, admin), via: identity.via });
+    return out(200, { email: user.email, name: user.name, role: user.role, teams: user.teams, personId: user.personId, permissions: access.permissionsOf(user, admin), via: identity.via, env: process.env.VERCEL_ENV || 'local' });
   }
 
   // --- Sketch boards (Excalidraw) -------------------------------------------
@@ -415,6 +415,15 @@ function route(method, pathname, body, s, ctx = {}) {
   }
   if (pathname === '/api/attendance/state' && method === 'GET') {
     return need('attendance.view') || out(200, s.attendance);
+  }
+  // Leave for Vacations (one leave record, UPGRADE §5a): only what the week
+  // grid needs, for anyone who may see Vacations, without the rest of
+  // attendance (hours, comments, other reasons).
+  if (pathname === '/api/attendance/leave' && method === 'GET') {
+    return need('vacations.view') || out(200, {
+      entries: Object.values(s.attendance?.entries || {}).filter(e => e && e.leaveId)
+        .map(e => ({ id: e.id, personId: e.personId, date: e.date, leaveId: e.leaveId, leaveStatus: e.leaveStatus, tentative: !!e.tentative })),
+    });
   }
   if (pathname === '/api/attendance/ops' && method === 'POST') {
     const r = applyOps('attendance', s.attendance, body.ops, user, admin, s.workforce, now);

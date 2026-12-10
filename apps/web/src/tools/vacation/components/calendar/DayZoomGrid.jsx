@@ -126,16 +126,21 @@ export default function DayZoomGrid({
                   {op.name}
                 </div>
                 {cells.map((c, idx) => {
-                  const block = vacationBlocks.find(b =>
+                  const inWeek = vacationBlocks.filter(b =>
                     b.operatorId === op.id && c.week >= b.startWeek && c.week <= b.endWeek,
                   );
+                  // Shared leave knows its exact dates: a day without an
+                  // entry (day off, holiday) isn't drawn as leave, and two
+                  // requests in one week each keep their own days.
+                  const block = inWeek.find(b => (b.dates ? b.dates.includes(c.dateStr) : true)) || null;
+                  const weekBlock = block || inWeek[0] || null;
                   const isHoliday = !!holidaysByDate[c.dateStr];
                   const isWeekend = c.dayIndex >= 5;
                   const isWeekBoundary = c.dayIndex === 6;
                   const isBoldRule = (idx + 1) % BOLD_RULE_EVERY === 0 && !isWeekBoundary;
                   const dayStatus = getDayStatus(block, c.dateStr);
                   const hasOverride = block && block.dayStatuses?.[c.dateStr] && block.dayStatuses[c.dateStr] !== block.status;
-                  const isBlockStart = block && c.week === block.startWeek && c.dayIndex === 0;
+                  const isBlockStart = block && (block.dates ? c.dateStr === block.dates[0] : c.week === block.startWeek && c.dayIndex === 0);
                   const holidayTitle = !block && isHoliday
                     ? `${holidaysByDate[c.dateStr].name} — ${c.dateStr}`
                     : undefined;
@@ -177,7 +182,7 @@ export default function DayZoomGrid({
                       className={`tl-daycell flex items-center justify-center text-[9px] relative ${bgClass}`}
                       title={holidayTitle}
                       style={{ width: DAY_COL_W, minWidth: DAY_COL_W, height: CELL_H, borderRight, ...cellStyle }}
-                      onClick={e => handleDayClick(e, op, block, c.dateStr, c.week)}>
+                      onClick={e => handleDayClick(e, op, weekBlock, c.dateStr, c.week)}>
                       {block && (
                         <span className="font-medium truncate pointer-events-none select-none"
                           style={{ color: STATUS_COLORS[dayStatus]?.fg ?? 'var(--text-primary)' }}>

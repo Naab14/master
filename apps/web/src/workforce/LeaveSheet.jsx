@@ -31,7 +31,7 @@ export default function LeaveSheet({ personId: initialPerson = '', date, onClose
 
   const save = () => {
     const base = uid('en_');
-    const ops = workDays.map(d => ({ op: 'put', col: 'entries', id: `${base}_${d}`, value: { id: `${base}_${d}`, personId: f.personId, date: d, reasonId: f.reasonId, fullDay: true, hours: null, start: null, end: null, comment: f.comment.trim(), tentative: f.tentative } }));
+    const ops = workDays.map(d => ({ op: 'put', col: 'entries', id: `${base}_${d}`, value: { id: `${base}_${d}`, personId: f.personId, date: d, reasonId: f.reasonId, fullDay: true, hours: null, start: null, end: null, comment: f.comment.trim(), tentative: f.tentative, leaveId: base, leaveStatus: f.tentative ? 'requested' : 'approved' } }));
     commit(ops, t('{name}: leave {from}–{to} ({n} shifts)', { name: wf.people[f.personId].name, from: fmt.date(f.from), to: fmt.date(f.to), n: ops.length }));
     onClose();
   };

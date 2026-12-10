@@ -6,16 +6,22 @@ work. Last updated 2026-12-06.
 
 ## Upgrade brief 2026-12-06 (current)
 
-Thread "Upgrade Master shift-planning app", branch `claude/project-thread-kdj8el`,
-one draft PR. Done: audit of `main`, PR #9, PR #10 and the Vacations branch;
-read-only data counts; navigation proposal; clickable demo
-(`docs/demo/schedule-flow.html`); Impeccable skill files. Tracker: `ROADMAP.md`
-→ "Upgrade brief 2026-12-06". Details: `UPGRADE-2026-12.md`. **No production
-data written, no app code changed.** Urgent: Vacations leave moves a year on
-2027-01-01 (§2 of that file). Backup `app_state_backup_20261206` taken and
-restore-tested (UPGRADE §3). Waiting on the owner: one leave record,
-approval to merge PR #11 so the 1 January guard
-(`tools/vacation/planYear.js`) is live before 2027-01-01.
+Thread "Upgrade Master shift-planning app", branch `claude/project-thread-kdj8el`.
+**PR #11 merged and live 2026-12-06** (owner's OK): tracker in `ROADMAP.md` →
+"Upgrade brief 2026-12-06", audit and plans in `UPGRADE-2026-12.md`, demo
+`docs/demo/schedule-flow.html`, Impeccable skill files, backup
+`app_state_backup_20261206` (restore-tested), and the 1 January guard
+(`tools/vacation/planYear.js`, web and iOS).
+
+Owner's answers 2026-12-06: no `APP_STATE_TABLE` override (Preview uses
+`app_state_preview`); scope is web and mobile browser only (iOS app and OB
+out); propose one leave record, don't migrate; show unlinked operators as
+proposals, never auto-link.
+
+Now (new PR, branch `claude/shift-filter-179656167729663`): shift chips and search in Schedule
+(requirement 2, `workforce/logic/find.js`); leave proposal and unlinked
+operator review in `UPGRADE-2026-12.md` §5a–5b. Waiting on the owner: decide
+the leave record, confirm the 13 unlinked operators aren't real people.
 
 ## Where things are
 

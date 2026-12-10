@@ -8,13 +8,14 @@ import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
 import { useAbsences } from './derive';
 import { useShortcuts } from './shortcuts';
-import { Avatar, Confirm, EmploymentMark, Empty, PageHeader, Select } from './ui';
+import { Avatar, Confirm, EmploymentMark, Empty, Input, PageHeader, Select } from './ui';
 import { usePref } from './prefs';
 import { addDays, addMonths, dateRange, endOfMonth, isoWeek, startOfMonth, startOfWeek, todayIn, weekday } from './logic/time';
 import { displayName, list, settingsOf } from './logic/model';
 import { clearOverrideOps, overrideOps, resolveShift, teamOf } from './logic/schedule';
 import { computeCoverage, matchPeople } from './logic/coverage';
 import { eventsOn } from './logic/events';
+import { findPeople } from './logic/find';
 import CellSheet from './CellSheet';
 import DaySheet from './DaySheet';
 import LeaveSheet from './LeaveSheet';
@@ -29,7 +30,7 @@ export default function ScheduleView() {
   const { t, fmt } = useI18n();
   const { wf, idx, can, commit, undo, redo, canUndo, canRedo, phase } = useWorkforce();
   const today = todayIn();
-  const [pref, setPref] = usePref('schedule', { view: 'people', anchor: today, cell: 44, density: 'comfortable', team: 'all', emp: 'all', skill: '', collapsed: {}, scrollTop: 0 });
+  const [pref, setPref] = usePref('schedule', { view: 'people', anchor: today, cell: 44, density: 'comfortable', team: 'all', emp: 'all', skill: '', shifts: [], q: '', collapsed: {}, scrollTop: 0 });
   const [sel, setSel] = useState(null);          // { personId, date }
   const [cellSheet, setCellSheet] = useState(null);
   const [daySheet, setDaySheet] = useState(null);
@@ -45,7 +46,7 @@ export default function ScheduleView() {
   const end = pref.view === 'calendar' ? addDays(startOfWeek(endOfMonth(pref.anchor)), 6) : addDays(start, nDays - 1);
   const days = useMemo(() => dateRange(start, end), [start, end]);
 
-  const people = useMemo(() => {
+  const basePeople = useMemo(() => {
     const skillIds = pref.skill ? new Set(matchPeople(wf, { skills: [{ skillId: pref.skill }], date: pref.anchor })) : null;
     return list(wf.people)
       .filter(p => (!p.endDate || p.endDate >= start))
@@ -56,30 +57,48 @@ export default function ScheduleView() {
       .sort((a, b) => a.name.localeCompare(b.name, fmt.locale));
   }, [wf, idx, pref.team, pref.emp, pref.skill, pref.anchor, start, fmt.locale]);
 
+  const grid = useMemo(() => {
+    const out = new Map();
+    for (const p of basePeople) out.set(p.id, days.map(d => resolveShift(wf, idx, p.id, d)));
+    return out;
+  }, [wf, idx, basePeople, days]);
+
+  // Shift chips first, then one search box over names, shifts and qualifications.
+  // A shift filter looks at one day (today, or the first day shown), because
+  // over a few weeks a rotating team works every shift.
+  const focusIdx = Math.max(0, days.indexOf(today));
+  const focusDay = days[focusIdx];
+  const pickedShifts = useMemo(() => (pref.shifts || []).filter(id => wf.shiftTypes[id]), [pref.shifts, wf.shiftTypes]);
+  const people = useMemo(() => {
+    const shiftsOf = new Map([...grid].map(([pid, cells]) => [pid, new Set(cells[focusIdx]?.shiftTypeId ? [cells[focusIdx].shiftTypeId] : [])]));
+    return findPeople(wf, basePeople, { shiftIds: pickedShifts, q: pref.q || '', date: pref.anchor, shiftsOf });
+  }, [wf, basePeople, grid, focusIdx, pickedShifts, pref.q, pref.anchor]);
+  const toggleShift = id => setPref(p => {
+    const cur = (p.shifts || []).filter(x => wf.shiftTypes[x]);
+    return { ...p, shifts: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id] };
+  });
+  const activeFilters = (pickedShifts.length ? 1 : 0) + (pref.q ? 1 : 0) + (pref.team !== 'all' ? 1 : 0) + (pref.emp !== 'all' ? 1 : 0) + (pref.skill ? 1 : 0);
+  const clearFilters = () => setPref({ shifts: [], q: '', team: 'all', emp: 'all', skill: '' });
+  const shownShiftTypes = pickedShifts.length ? shiftTypes.filter(st => pickedShifts.includes(st.id)) : shiftTypes;
+
   const groups = useMemo(() => {
     const teams = [...list(wf.teams).sort((a, b) => a.name.localeCompare(b.name)), { id: null, name: t('No team') }];
     return teams.map(team => ({ team, people: people.filter(p => (p.teamId || null) === team.id) })).filter(g => g.people.length);
   }, [wf.teams, people, t]);
-
-  const grid = useMemo(() => {
-    const out = new Map();
-    for (const p of people) out.set(p.id, days.map(d => resolveShift(wf, idx, p.id, d)));
-    return out;
-  }, [wf, idx, people, days]);
 
   // Feedback for anything that changes a shift (a drop, a key, Undo, a
   // colleague's edit): the cells that changed give a short pulse.
   const shown = useRef(null);
   useEffect(() => {
     const now = new Map();
-    for (const [pid, cells] of grid) cells.forEach((r, i) => now.set(`${pid}_${days[i]}`, r.shiftTypeId || ''));
+    for (const p of people) grid.get(p.id).forEach((r, i) => now.set(`${p.id}_${days[i]}`, r.shiftTypeId || ''));
     const before = shown.current;
     shown.current = { key: `${days[0]}|${days.length}`, cells: now };
     if (!before || before.key !== `${days[0]}|${days.length}`) return;
     const changed = [...now].filter(([k, v]) => before.cells.has(k) && before.cells.get(k) !== v).map(([k]) => k);
     if (!changed.length || changed.length > 40) return;
     requestAnimationFrame(() => changed.forEach(k => pulse(document.querySelector(`[data-cell="${k}"]`))));
-  }, [grid, days]);
+  }, [grid, people, days]);
 
   const coverage = useMemo(() => {
     const out = {};
@@ -188,7 +207,7 @@ export default function ScheduleView() {
         <Button icon aria-label={t('Later')} onClick={() => go(1)}>›</Button>
         <strong className="mx-1 text-sm" aria-live="polite">{rangeLabel}</strong>
         <span className="flex-1" />
-        <button type="button" className="wf-chip wf-only-sm" aria-pressed={!!pref.filtersOpen} onClick={() => setPref({ filtersOpen: !pref.filtersOpen })}>{t('Filters')}</button>
+        <button type="button" className="wf-chip wf-only-sm" aria-pressed={!!pref.filtersOpen} onClick={() => setPref({ filtersOpen: !pref.filtersOpen })}>{activeFilters ? t('Filters · {n}', { n: activeFilters }) : t('Filters')}</button>
         {pref.view === 'people' && (
           <>
             <Button onClick={() => setPref({ cell: 110 })}>{t('Week')}</Button>
@@ -202,6 +221,17 @@ export default function ScheduleView() {
         )}
       </div>
       <div className="wf-toolbar wf-toolbar--filters no-print" data-open={!!pref.filtersOpen}>
+        <div className="sch-shifts" role="group" aria-label={t('Shift')}>
+          <button type="button" className="wf-chip" aria-pressed={!pickedShifts.length} onClick={() => setPref({ shifts: [] })}>{t('All shifts')}</button>
+          {shiftTypes.map(st => (
+            <button type="button" key={st.id} className="wf-chip" aria-pressed={pickedShifts.includes(st.id)} onClick={() => toggleShift(st.id)}>
+              <span className="cal__dot" style={{ background: st.color }} aria-hidden="true" />{st.name}
+            </button>
+          ))}
+          {(pickedShifts.length > 0 || pref.q) && <span className="text-xs text-ink-3 self-center">{t('Shifts on {date}', { date: fmt.date(focusDay) })}</span>}
+        </div>
+        <Input type="search" value={pref.q || ''} onChange={e => setPref({ q: e.target.value })} className="sch-search"
+          placeholder={t('Search name, shift or competency')} aria-label={t('Search name, shift or competency')} />
         <Select value={pref.team} onChange={e => setPref({ team: e.target.value })} aria-label={t('Team')}>
           <option value="all">{t('All teams')}</option>
           {list(wf.teams).map(tm => <option key={tm.id} value={tm.id}>{tm.name}</option>)}
@@ -215,12 +245,18 @@ export default function ScheduleView() {
           <option value="">{t('Any competency')}</option>
           {list(wf.skills).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
-        <span className="text-xs text-ink-3">{t('{n} people', { n: people.length })}</span>
+        <span className="text-xs text-ink-3" aria-live="polite">{t('{n} people', { n: people.length })}</span>
+        {activeFilters > 0 && <Button variant="ghost" onClick={clearFilters}>{t('Clear filters')}</Button>}
         <span className="flex-1" />
         <Button variant="ghost" disabled={!canUndo} onClick={undo} title="Ctrl+Z">↶ {t('Undo')}</Button>
         <Button variant="ghost" disabled={!canRedo} onClick={redo} title="Ctrl+Shift+Z">↷ {t('Redo')}</Button>
       </div>
 
+      {pref.view === 'people' && !people.length && basePeople.length > 0 && (
+        <Empty title={t('No one matches these filters')} action={<Button onClick={clearFilters}>{t('Clear filters')}</Button>}>
+          {t('Try another shift, or search for a name, shift or competency.')}
+        </Empty>
+      )}
       {pref.view === 'people' ? (
         <div key="people" ref={scroller} className="sch wf-view" data-density={pref.density} style={{ '--cell': `${pref.cell}px`, '--days': days.length }} onScroll={onScroll}>
           <div className="sch__grid" role="grid" aria-label={t('Schedule')}>
@@ -247,8 +283,8 @@ export default function ScheduleView() {
                 </Group>
               );
             })}
-            {shiftTypes.map((st, i) => (
-              <CoverageRow key={st.id} st={st} days={days} data={coverage[st.id]} bottom={(shiftTypes.length - 1 - i) * 26} cell={pref.cell}
+            {shownShiftTypes.map((st, i) => (
+              <CoverageRow key={st.id} st={st} days={days} data={coverage[st.id]} bottom={(shownShiftTypes.length - 1 - i) * 26} cell={pref.cell}
                 label={t('Coverage')} onPick={setDaySheet} t={t} />
             ))}
           </div>
