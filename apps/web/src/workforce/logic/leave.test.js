@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addLeaveOps, blockPart, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
+import { addLeaveOps, blockPart, leaveStatusFor, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
 import { weekday } from './time';
 
 // Works Mon–Thu only, to see that leave lands on working days.
@@ -22,7 +22,7 @@ describe('one leave record', () => {
   });
 
   it('shows as a week block with its year for the linked operator only', () => {
-    expect(blocksFromEntries(entries, operators)).toEqual([{ id: 'lv1', leaveId: 'lv1', operatorId: 'op1', personId: 'p1', year: 2027, status: 'requested', startWeek: 2, endWeek: 3 }]);
+    expect(blocksFromEntries(entries, operators)).toEqual([{ id: 'lv1', leaveId: 'lv1', operatorId: 'op1', personId: 'p1', year: 2027, status: 'requested', startWeek: 2, endWeek: 3, dates: entries.map(e => e.date) }]);
     expect(blocksFromEntries(entries, [{ id: 'x', personId: 'other' }])).toEqual([]);
   });
 
@@ -79,5 +79,19 @@ describe('one leave record', () => {
     expect(jan.entries.every(x => x.date >= '2027-01-04')).toBe(true);
     const left = apply(e, deleteLeaveOps(jan));
     expect(blocksFromEntries(left, operators).map(b => b.id)).toEqual(['lvx']);
+  });
+
+  it('keeps the exact leave dates, so a day without an entry is not shown as leave', () => {
+    const [b] = blocksFromEntries(entries, operators);
+    expect(b.dates).toEqual(entries.map(e => e.date).sort());
+    const less = entries.filter(e => e.date !== '2027-01-12');
+    expect(blocksFromEntries(less, operators)[0].dates).not.toContain('2027-01-12');
+  });
+
+  it('an edit in Attendance keeps the request and its status in step', () => {
+    expect(leaveStatusFor('requested', true)).toBe('requested');
+    expect(leaveStatusFor('draft', true)).toBe('draft');
+    expect(leaveStatusFor('approved', true)).toBe('requested');
+    expect(leaveStatusFor('requested', false)).toBe('approved');
   });
 });

@@ -67,6 +67,7 @@ export function blocksFromEntries(entries, operators) {
       blocks.push({
         id: i === 0 ? g.leaveId : `${g.leaveId}#${year}`, leaveId: g.leaveId, operatorId, personId: g.personId, year, status,
         startWeek: isoWeek(part[0].date), endWeek: isoWeek(part[part.length - 1].date),
+        dates: part.map(e => e.date),
         ...(Object.keys(dayStatuses).length ? { dayStatuses } : {}),
         ...(part[0].comment ? { note: part[0].comment } : {}),
       });
@@ -145,4 +146,10 @@ export function migrateBlocks(blocks, operators, { reasonId, legacyYear = 2026 }
     }
   }
   return { ops, skipped };
+}
+
+/** Editing a leave day elsewhere: decided means approved; undecided keeps draft/requested. */
+export function leaveStatusFor(prev, tentative) {
+  if (!tentative) return 'approved';
+  return prev && prev !== 'approved' ? prev : 'requested';
 }
