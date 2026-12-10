@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { addLeaveOps, blockPart, leaveStatusFor, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
 import { weekday } from './time';
+import { statusInWeek } from '../../tools/vacation/coverage';
 
 // Works Mon–Thu only, to see that leave lands on working days.
 const isWorkDay = (pid, d) => pid === 'p1' && weekday(d) <= 4;
@@ -93,5 +94,17 @@ describe('one leave record', () => {
     expect(leaveStatusFor('draft', true)).toBe('draft');
     expect(leaveStatusFor('approved', true)).toBe('requested');
     expect(leaveStatusFor('requested', false)).toBe('approved');
+  });
+
+  it('keeps a week status that differs from the request, for weekly coverage', () => {
+    const mixed = apply([], addLeaveOps({ leaveId: 'lvw', personId: 'p1', year: 2027, startWeek: 2, endWeek: 3, status: 'requested', reasonId: 'vac' }, isWorkDay))
+      .map(e => (e.date < '2027-01-15' ? e : { ...e, leaveStatus: 'requested' }))
+      .filter(e => e.date === '2027-01-11' || e.date >= '2027-01-18')
+      .map(e => (e.date === '2027-01-11' ? { ...e, leaveStatus: 'approved', tentative: false } : e));
+    const [b] = blocksFromEntries(mixed, operators);
+    expect(b.status).toBe('requested');
+    expect(b.weekStatuses).toEqual({ 2: 'approved' });
+    expect(statusInWeek(b, 2)).toBe('approved');
+    expect(statusInWeek(b, 3)).toBe('requested');
   });
 });

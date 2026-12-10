@@ -245,7 +245,7 @@ export default {
   // Vacations
   'Opened a shared copy of the plan': 'Öppnade en delad kopia av planen', '{name} added': '{name} tillagd', '(+{n} more)': '(+{n} till)',
   '{added} imported, {updated} updated': '{added} importerade, {updated} uppdaterade', 'People list downloaded': 'Personallistan nedladdad',
-  'Backup file downloaded': 'Säkerhetskopian nedladdad', 'Backup file imported': 'Säkerhetskopian importerad', 'Reset to the example plan': 'Återställd till exempelplanen',
+  'Backup file downloaded': 'Säkerhetskopian nedladdad', 'Backup file imported': 'Säkerhetskopian importerad', 'Backup file imported. Leave is kept as it is in the shared record.': 'Säkerhetskopian importerad. Ledigheten behålls som den är i det gemensamma registret.', 'Reset to the example plan': 'Återställd till exempelplanen',
   'Link copied': 'Länken kopierad', 'The link could not be copied': 'Länken kunde inte kopieras', 'Reset the vacation plan?': 'Återställa semesterplanen?', 'Reset': 'Återställ', 'Reset…': 'Återställ…',
   'Operators, vacation blocks and demand go back to the example plan. You can undo this until you leave the page.': 'Operatörer, semesterblock och behov går tillbaka till exempelplanen. Du kan ångra detta tills du lämnar sidan.',
   'Show the operator list': 'Visa operatörslistan', 'Hide the operator list': 'Dölj operatörslistan', 'Operators': 'Operatörer',

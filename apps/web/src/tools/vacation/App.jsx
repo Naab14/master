@@ -356,13 +356,26 @@ export default function App() {
   }, [operators, flash, t]);
 
   const handleSave = useCallback(() => { saveState(state); flash(t('Saved')); }, [state, flash, t]);
-  const handleExport = useCallback(() => { exportJSON(state); flash(t('Backup file downloaded')); }, [state, flash, t]);
+  // With shared leave, a copy that leaves this page (backup file, share link)
+  // carries the current leave as plain week blocks, never a link to live data.
+  const portable = useMemo(() => (shared
+    ? { ...state, vacationBlocks: sharedBlocks.map(b => ({ ...b, leaveId: undefined, personId: undefined })), settings: { ...state.settings, leaveStore: undefined } }
+    : state), [shared, state, sharedBlocks]);
+  const handleExport = useCallback(() => { exportJSON(portable); flash(t('Backup file downloaded')); }, [portable, flash, t]);
   const handleImport = useCallback(async () => {
     const data = await importJSON();
-    // No Undo button on these two messages: it would undo whatever was changed
+    if (!data) return;
+    // No Undo button on these messages: it would undo whatever was changed
     // last, which may no longer be this. Undo in the top bar says what it does.
-    if (data) { setFn(() => data); flash(t('Backup file imported')); }
-  }, [setFn, flash, t]);
+    if (shared) {
+      // The shared leave record is the team's live data, with its own change
+      // log; a file never overwrites it. People, demand and settings come back.
+      setFn(s => ({ ...data, vacationBlocks: [], legacyVacationBlocks: s.legacyVacationBlocks, settings: { ...data.settings, leaveStore: 'shared' } }));
+      flash(t('Backup file imported. Leave is kept as it is in the shared record.'));
+      return;
+    }
+    setFn(() => data); flash(t('Backup file imported'));
+  }, [shared, setFn, flash, t]);
   const handleReset = useCallback(() => {
     setConfirmReset(false);
     clearState();
@@ -373,11 +386,10 @@ export default function App() {
     flash(t('Reset to the example plan'));
   }, [setFn, flash, t]);
   const handleShare = useCallback(async () => {
-    // A shared copy carries the leave as plain week blocks, never a link to live data.
-    const link = buildShareLink(shared ? { ...state, vacationBlocks: sharedBlocks.map(b => ({ ...b, leaveId: undefined, personId: undefined })), settings: { ...state.settings, leaveStore: undefined } } : state);
+    const link = buildShareLink(portable);
     const ok = await copyToClipboard(link);
     flash(ok ? t('Link copied') : t('The link could not be copied'));
-  }, [state, shared, sharedBlocks, flash, t]);
+  }, [portable, flash, t]);
 
   /* ── Render ─────────────────────────────────────────────────────────────── */
   return (

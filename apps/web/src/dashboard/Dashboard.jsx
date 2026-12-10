@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getFullState } from '../api';
-import { getAllCoverageForWeek } from '../tools/vacation/coverage';
+import { getAllCoverageForWeek, statusInWeek } from '../tools/vacation/coverage';
 import { PROCESSES } from '../tools/vacation/data';
 import { blocksInYear, demandFor, isoWeekYear } from '../tools/vacation/planYear';
 import PlanningCards from '../workforce/PlanningCards';
@@ -119,7 +119,7 @@ export default function Dashboard({ onNavigate }) {
       }
     }
     const out = operators.filter(op =>
-      vacationBlocks.some(b => b.operatorId === op.id && b.status === 'approved' && week >= b.startWeek && week <= b.endWeek));
+      vacationBlocks.some(b => b.operatorId === op.id && statusInWeek(b, week) === 'approved' && week >= b.startWeek && week <= b.endWeek));
     return { worst, perProcess, out };
   }, [vac, week, entries]);
 

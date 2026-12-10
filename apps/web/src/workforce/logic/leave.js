@@ -64,11 +64,18 @@ export function blocksFromEntries(entries, operators) {
       const status = mainStatus(part);
       const dayStatuses = {};
       for (const e of part) if ((e.leaveStatus || 'approved') !== status) dayStatuses[e.date] = e.leaveStatus;
+      // Weekly coverage reads one status per week: each week keeps its own
+      // when it differs from the request's (an approved week stays approved).
+      const weekStatuses = {};
+      const byWeek = new Map();
+      for (const e of part) byWeek.set(isoWeek(e.date), [...(byWeek.get(isoWeek(e.date)) || []), e]);
+      for (const [w, es] of byWeek) { const ws = mainStatus(es); if (ws !== status) weekStatuses[w] = ws; }
       blocks.push({
         id: i === 0 ? g.leaveId : `${g.leaveId}#${year}`, leaveId: g.leaveId, operatorId, personId: g.personId, year, status,
         startWeek: isoWeek(part[0].date), endWeek: isoWeek(part[part.length - 1].date),
         dates: part.map(e => e.date),
         ...(Object.keys(dayStatuses).length ? { dayStatuses } : {}),
+        ...(Object.keys(weekStatuses).length ? { weekStatuses } : {}),
         ...(part[0].comment ? { note: part[0].comment } : {}),
       });
     });

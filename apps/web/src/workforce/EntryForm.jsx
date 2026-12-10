@@ -28,8 +28,9 @@ export default function EntryForm({ personId, date, entry, onSave, onCancel, all
       start: !full && f.start && f.end ? f.start : null, end: !full && f.start && f.end ? f.end : null,
       comment: (f.comment || '').trim(), tentative: !!f.tentative,
       // Keep a leave day part of its request (Vacations reads leaveId), and
-      // its status in step with the "requested" box.
-      ...(entry?.leaveId ? { leaveId: entry.leaveId, leaveStatus: leaveStatusFor(entry.leaveStatus, !!f.tentative) } : {}),
+      // its status in step with the "requested" box. Changed to Present, it
+      // is no longer leave and leaves the request.
+      ...(entry?.leaveId && reason.category !== 'present' ? { leaveId: entry.leaveId, leaveStatus: leaveStatusFor(entry.leaveStatus, !!f.tentative) } : {}),
     };
     onSave(base, entry ? null : (allowRange && full && f.to > date ? f.to : date), entry?.id || uid('en_'));
   };

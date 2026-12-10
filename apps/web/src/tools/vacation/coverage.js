@@ -30,7 +30,7 @@ export function getAllCoverageForWeek(operators, vacationBlocks, demand, week, s
   // Check vacations
   const activeOps = [];
   eligible.forEach(op => {
-    const isVacation = vacationBlocks.some(vb => vb.operatorId === op.id && vb.status === 'approved' && week >= vb.startWeek && week <= vb.endWeek);
+    const isVacation = vacationBlocks.some(vb => vb.operatorId === op.id && statusInWeek(vb, week) === 'approved' && week >= vb.startWeek && week <= vb.endWeek);
     if (isVacation) {
       // Mark as out in all their certified processes to show who is missing
       op.certifications.forEach(cert => {
@@ -96,4 +96,9 @@ export function getAllCoverageForWeek(operators, vacationBlocks, demand, week, s
 export function getCoverage(operators, vacationBlocks, demand, process, week, shiftMode, shiftFilter, holidayMap) {
   const globalCoverage = getAllCoverageForWeek(operators, vacationBlocks, demand, week, shiftMode, shiftFilter, holidayMap);
   return globalCoverage[process];
+}
+
+/** A block's status in one week: shared leave can differ week to week. */
+export function statusInWeek(block, week) {
+  return block.weekStatuses?.[week] || block.status;
 }
