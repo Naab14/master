@@ -4,7 +4,7 @@ import { getAllCoverageForWeek } from '../tools/vacation/coverage';
 import { PROCESSES } from '../tools/vacation/data';
 import { blocksInYear, demandFor, isoWeekYear } from '../tools/vacation/planYear';
 import PlanningCards from '../workforce/PlanningCards';
-import { useWorkforce } from '../workforce/store-context';
+import { useLeaveEntries } from '../workforce/derive';
 import { blocksFromEntries } from '../workforce/logic/leave';
 import { useI18n } from '../i18n';
 
@@ -96,7 +96,7 @@ export default function Dashboard({ onNavigate }) {
   }, [mc, today]);
 
   const vac = state?.vacation;
-  const { entries } = useWorkforce();
+  const entries = useLeaveEntries(vac?.settings?.leaveStore === 'shared');
   const vacStats = useMemo(() => {
     if (!vac || !Array.isArray(vac.operators)) return null;
     const { operators, settings = {} } = vac;

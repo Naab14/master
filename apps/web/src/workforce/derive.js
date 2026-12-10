@@ -1,6 +1,6 @@
 /* Data the screens share, derived from the documents. */
 import { useEffect, useMemo, useState } from 'react';
-import { getFullState } from '../api';
+import { getFullState, getLeaveEntries } from '../api';
 import { useWorkforce } from './store-context';
 import { absencesFromEntries } from './logic/attendance';
 import { reasonsOf } from './logic/model';
@@ -40,6 +40,24 @@ export function useVacationToolAbsences() {
     }
     return out;
   }, [vacation, wf.people]);
+}
+
+/**
+ * Leave entries for Vacations and the Dashboard (one leave record). People
+ * who may see Attendance get them from the planning store; others (viewers)
+ * get only the leave fields from /api/attendance/leave.
+ */
+export function useLeaveEntries(enabled) {
+  const { entries = [], me, offline, syncedAt } = useWorkforce() || {}; // Vacations can run without the planning store
+  const full = !!me?.permissions?.includes('attendance.view');
+  const [proj, setProj] = useState(null);
+  useEffect(() => {
+    if (!enabled || full || offline) return undefined;
+    let live = true;
+    getLeaveEntries().then(r => { if (live) setProj(r.entries || []); }).catch(() => {});
+    return () => { live = false; };
+  }, [enabled, full, offline, syncedAt]);
+  return full ? entries : (proj || []);
 }
 
 /** Every absence that affects availability, plus a lookup by person and date. */

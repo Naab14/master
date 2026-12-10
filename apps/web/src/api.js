@@ -19,6 +19,8 @@ const jsonBody = (method, body) => ({
 
 /* ── Full state (dashboard) ────────────────────────────────────────────── */
 export const getFullState = () => req('/api/state');
+// Leave for Vacations, for people who may see Vacations but not Attendance.
+export const getLeaveEntries = () => req('/api/attendance/leave');
 
 /* ── ManageClip (shift dashboard) ──────────────────────────────────────── */
 export const getManageclipState = () => req('/api/manageclip/state');

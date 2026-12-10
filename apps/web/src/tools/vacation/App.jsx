@@ -20,7 +20,8 @@ import { useToast } from '../../ui';
 import { Confirm } from '../../workforce/ui';
 import { resolveShift } from '../../workforce/logic/schedule';
 import { reasonsOf } from '../../workforce/logic/model';
-import { addLeaveOps, blocksFromEntries, dayStatusOps, deleteLeaveOps, leaveGroups, migrateBlocks, noteOps, resizeLeaveOps, statusOps } from '../../workforce/logic/leave';
+import { useLeaveEntries } from '../../workforce/derive';
+import { addLeaveOps, blockPart, blocksFromEntries, dayStatusOps, deleteLeaveOps, leaveGroups, migrateBlocks, noteOps, resizeLeaveOps, statusOps } from '../../workforce/logic/leave';
 import '../tools.css';
 
 import TopBar from './components/TopBar';
@@ -58,11 +59,11 @@ export default function App() {
   const [initResult] = useState(getDefaults);
   const [history, dispatch] = useReducer(historyReducer, initResult.state, initHistory);
   const { present: state, past, future } = history;
-  const canUndo = past.length > 0;
-  const canRedo = future.length > 0;
-  const setFn = useCallback(updater => dispatch({ type: 'SET', updater }), []);
-  const undo = useCallback(() => dispatch({ type: 'UNDO' }), []);
-  const redo = useCallback(() => dispatch({ type: 'REDO' }), []);
+  // Undo and Redo follow the order of what the user did: plan edits live in
+  // this page's history, leave edits (one leave record) in the planning store.
+  const [order, setOrder] = useState({ undo: [], redo: [] });
+  const pushDone = useCallback(kind => setOrder(o => ({ undo: [...o.undo, kind].slice(-100), redo: [] })), []);
+  const setFn = useCallback(updater => { dispatch({ type: 'SET', updater }); pushDone('plan'); }, [pushDone]);
   const { t } = useI18n();
   const flash = useToast();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -95,8 +96,10 @@ export default function App() {
   // One leave record (UPGRADE §5a): once leave has moved, it is read from the
   // dated attendance entries and every edit below writes entries.
   const planning = useWorkforce();
-  const shared = settings.leaveStore === 'shared';
-  const entries = planning?.entries;
+  // A copy opened from a shared link stays local: it never reads or writes
+  // the team's live leave.
+  const shared = settings.leaveStore === 'shared' && !initResult.wasShared;
+  const entries = useLeaveEntries(shared);
   const sharedBlocks = useMemo(() => (shared ? blocksFromEntries(entries, operators) : null), [shared, entries, operators]);
   const groups = useMemo(() => (shared ? leaveGroups(entries) : null), [shared, entries]);
   const yearBlocks = useMemo(() => blocksInYear(shared ? sharedBlocks : vacationBlocks, planYear), [shared, sharedBlocks, vacationBlocks, planYear]);
@@ -174,24 +177,43 @@ export default function App() {
   }, [zoom, sidebarCollapsed, planYear]);
 
   // Keyboard shortcuts: Ctrl/Cmd+Z = undo, Ctrl/Cmd+Shift+Z = redo
-  useEffect(() => {
-    const handler = e => {
-      const t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
-      e.preventDefault();
-      if (e.shiftKey) redo(); else undo();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [undo, redo]);
 
   /* ── Shared leave (dated entries) ───────────────────────────────────────── */
   const planWf = planning?.wf;
   const planIdx = planning?.idx;
   const isWorkDay = useCallback((pid, d) => !!(planWf?.people?.[pid] && resolveShift(planWf, planIdx, pid, d).shiftTypeId), [planWf, planIdx]);
   const vacReason = useMemo(() => (planWf ? reasonsOf(planWf).find(r => r.category === 'vacation')?.id : undefined), [planWf]);
-  const leaveCommit = useCallback(ops => { if (ops?.length) planning.commit(ops, t('Leave saved')); }, [planning, t]);
+  const leaveCommit = useCallback(async ops => {
+    if (ops?.length && await planning.commit(ops, t('Leave saved'))) pushDone('leave');
+  }, [planning, t, pushDone]);
+  const nextUndo = order.undo[order.undo.length - 1];
+  const nextRedo = order.redo[order.redo.length - 1];
+  const canUndo = nextUndo === 'leave' ? !!planning?.canUndo : past.length > 0;
+  const canRedo = nextRedo === 'leave' ? !!planning?.canRedo : future.length > 0;
+  const undo = useCallback(() => {
+    const kind = order.undo[order.undo.length - 1] || 'plan';
+    if (kind === 'leave') planning.undo(); else dispatch({ type: 'UNDO' });
+    setOrder(o => ({ undo: o.undo.slice(0, -1), redo: [...o.redo, kind] }));
+  }, [order, planning]);
+  const redo = useCallback(() => {
+    const kind = order.redo[order.redo.length - 1] || 'plan';
+    if (kind === 'leave') planning.redo(); else dispatch({ type: 'REDO' });
+    setOrder(o => ({ undo: [...o.undo, kind], redo: o.redo.slice(0, -1) }));
+  }, [order, planning]);
+  useEffect(() => {
+    const handler = e => {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+      e.preventDefault();
+      // This page decides what Undo means here; the planning store's own
+      // Ctrl+Z listener must not undo a second thing.
+      e.stopPropagation();
+      if (e.shiftKey) redo(); else undo();
+    };
+    document.addEventListener('keydown', handler, true);
+    return () => document.removeEventListener('keydown', handler, true);
+  }, [undo, redo]);
   const sharedEdit = useMemo(() => {
     if (!shared) return null;
     const blockOf = id => sharedBlocks.find(b => b.id === id);
@@ -203,7 +225,7 @@ export default function App() {
         leaveCommit(addLeaveOps({ leaveId: `lv_${uid()}`, personId, year: planYear, startWeek: sw, endWeek: ew, status, reasonId: vacReason }, isWorkDay));
       },
       update: (id, patch) => {
-        const b = blockOf(id); const g = groups.get(id);
+        const b = blockOf(id); const g = blockPart(groups, id);
         if (!b || !g) return;
         const next = { year: b.year, startWeek: patch.startWeek ?? b.startWeek, endWeek: patch.endWeek ?? b.endWeek, status: b.status };
         const personId = patch.operatorId ? personOf(patch.operatorId) : b.personId;
@@ -212,16 +234,16 @@ export default function App() {
           leaveCommit([...deleteLeaveOps(g), ...addLeaveOps({ leaveId: `lv_${uid()}`, personId, ...next, reasonId: g.entries[0]?.reasonId || vacReason, note: b.note }, isWorkDay)]);
         } else leaveCommit(resizeLeaveOps(g, next, isWorkDay));
       },
-      remove: id => { const g = groups.get(id); if (g) leaveCommit(deleteLeaveOps(g)); },
-      status: (id, status) => { const g = groups.get(id); if (g) leaveCommit(statusOps(g, status)); },
+      remove: id => { const g = blockPart(groups, id); if (g) leaveCommit(deleteLeaveOps(g)); },
+      status: (id, status) => { const g = blockPart(groups, id); if (g) leaveCommit(statusOps(g, status)); },
       dayStatus: (id, date, status) => {
-        const g = groups.get(id); if (!g) return;
+        const g = blockPart(groups, id); if (!g) return;
         const ops = dayStatusOps(g, date, status);
         if (ops === null) flash(t('No leave saved on this day: it isn’t a working day'));
         else leaveCommit(ops);
       },
-      clearDay: (id, date) => { const g = groups.get(id); const b = blockOf(id); if (g && b) leaveCommit(dayStatusOps(g, date, b.status) || []); },
-      note: (id, note) => { const g = groups.get(id); if (g) leaveCommit(noteOps(g, note)); },
+      clearDay: (id, date) => { const g = blockPart(groups, id); const b = blockOf(id); if (g && b) leaveCommit(dayStatusOps(g, date, b.status) || []); },
+      note: (id, note) => { const g = blockPart(groups, id); if (g) leaveCommit(noteOps(g, note)); },
     };
   }, [shared, sharedBlocks, groups, operators, planYear, vacReason, isWorkDay, leaveCommit, flash, t]);
 
@@ -234,9 +256,10 @@ export default function App() {
     const { ops, skipped } = migrateBlocks(state.vacationBlocks, state.operators, { reasonId: vacReason }, isWorkDay);
     const ok = ops.length ? await planning.commit(ops, t('Leave moved to the shared record')) : true;
     if (!ok) return;
-    setFn(s => ({ ...s, settings: { ...s.settings, leaveStore: 'shared' }, legacyVacationBlocks: s.vacationBlocks, vacationBlocks: [] }));
+    // Not an undo step: the entries are saved, so going back would count leave twice.
+    dispatch({ type: 'SYNC', updater: s => ({ ...s, settings: { ...s.settings, leaveStore: 'shared' }, legacyVacationBlocks: s.vacationBlocks, vacationBlocks: [] }) });
     flash(skipped.length ? t('Leave moved. {n} blocks of unlinked operators were kept aside, not moved.', { n: skipped.length }) : t('Leave moved'));
-  }, [state.vacationBlocks, state.operators, vacReason, isWorkDay, planning, setFn, flash, t]);
+  }, [state.vacationBlocks, state.operators, vacReason, isWorkDay, planning, flash, t]);
 
   /* ── State updaters ─────────────────────────────────────────────────────── */
   const update = useCallback(patch => setFn(s => ({ ...s, ...patch })), [setFn]);
@@ -350,10 +373,11 @@ export default function App() {
     flash(t('Reset to the example plan'));
   }, [setFn, flash, t]);
   const handleShare = useCallback(async () => {
-    const link = buildShareLink(state);
+    // A shared copy carries the leave as plain week blocks, never a link to live data.
+    const link = buildShareLink(shared ? { ...state, vacationBlocks: sharedBlocks.map(b => ({ ...b, leaveId: undefined, personId: undefined })), settings: { ...state.settings, leaveStore: undefined } } : state);
     const ok = await copyToClipboard(link);
     flash(ok ? t('Link copied') : t('The link could not be copied'));
-  }, [state, flash, t]);
+  }, [state, shared, sharedBlocks, flash, t]);
 
   /* ── Render ─────────────────────────────────────────────────────────────── */
   return (

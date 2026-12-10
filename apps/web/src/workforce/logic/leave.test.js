@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addLeaveOps, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
+import { addLeaveOps, blockPart, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
 import { weekday } from './time';
 
 // Works Mon–Thu only, to see that leave lands on working days.
@@ -22,7 +22,7 @@ describe('one leave record', () => {
   });
 
   it('shows as a week block with its year for the linked operator only', () => {
-    expect(blocksFromEntries(entries, operators)).toEqual([{ id: 'lv1', operatorId: 'op1', personId: 'p1', year: 2027, status: 'requested', startWeek: 2, endWeek: 3 }]);
+    expect(blocksFromEntries(entries, operators)).toEqual([{ id: 'lv1', leaveId: 'lv1', operatorId: 'op1', personId: 'p1', year: 2027, status: 'requested', startWeek: 2, endWeek: 3 }]);
     expect(blocksFromEntries(entries, [{ id: 'x', personId: 'other' }])).toEqual([]);
   });
 
@@ -67,5 +67,17 @@ describe('one leave record', () => {
   it('someone with no shifts still gets Mon–Fri, so the block never vanishes', () => {
     const ops = addLeaveOps({ leaveId: 'lv2', personId: 'p9', year: 2027, startWeek: 2, endWeek: 2, status: 'draft' }, isWorkDay);
     expect(ops).toHaveLength(5);
+  });
+
+  it('a request across New Year shows in both years, and edits stay in their year', () => {
+    const e = apply([], addLeaveOps({ leaveId: 'lvx', personId: 'p1', year: 2026, startWeek: 53, endWeek: 53, status: 'approved' }, isWorkDay))
+      .concat(apply([], addLeaveOps({ leaveId: 'lvx', personId: 'p1', year: 2027, startWeek: 1, endWeek: 1, status: 'approved' }, isWorkDay)));
+    const blocks = blocksFromEntries(e, operators);
+    expect(blocks.map(b => [b.id, b.year, b.startWeek, b.endWeek])).toEqual([['lvx', 2026, 53, 53], ['lvx#2027', 2027, 1, 1]]);
+    const groups = leaveGroups(e);
+    const jan = blockPart(groups, 'lvx#2027');
+    expect(jan.entries.every(x => x.date >= '2027-01-04')).toBe(true);
+    const left = apply(e, deleteLeaveOps(jan));
+    expect(blocksFromEntries(left, operators).map(b => b.id)).toEqual(['lvx']);
   });
 });

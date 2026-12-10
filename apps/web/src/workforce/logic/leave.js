@@ -55,20 +55,36 @@ export function blocksFromEntries(entries, operators) {
   for (const g of leaveGroups(entries).values()) {
     const operatorId = opOf.get(g.personId);
     if (!operatorId || !g.entries.length) continue;
-    const first = g.entries[0].date;
-    const last = g.entries[g.entries.length - 1].date;
-    const year = weekYear(first);
-    const status = mainStatus(g.entries);
-    const dayStatuses = {};
-    for (const e of g.entries) if ((e.leaveStatus || 'approved') !== status) dayStatuses[e.date] = e.leaveStatus;
-    blocks.push({
-      id: g.leaveId, operatorId, personId: g.personId, year, status,
-      startWeek: isoWeek(first), endWeek: weekYear(last) === year ? isoWeek(last) : isoWeek(addDays(isoWeekStart(year + 1, 1), -1)),
-      ...(Object.keys(dayStatuses).length ? { dayStatuses } : {}),
-      ...(g.entries[0].comment ? { note: g.entries[0].comment } : {}),
+    // A request across New Year shows as one block per ISO year, so each
+    // year's plan and coverage see their part. The first part keeps the
+    // request id; later ones are `leaveId#year` (see `blockPart`).
+    const years = [...new Set(g.entries.map(e => weekYear(e.date)))];
+    years.forEach((year, i) => {
+      const part = g.entries.filter(e => weekYear(e.date) === year);
+      const status = mainStatus(part);
+      const dayStatuses = {};
+      for (const e of part) if ((e.leaveStatus || 'approved') !== status) dayStatuses[e.date] = e.leaveStatus;
+      blocks.push({
+        id: i === 0 ? g.leaveId : `${g.leaveId}#${year}`, leaveId: g.leaveId, operatorId, personId: g.personId, year, status,
+        startWeek: isoWeek(part[0].date), endWeek: isoWeek(part[part.length - 1].date),
+        ...(Object.keys(dayStatuses).length ? { dayStatuses } : {}),
+        ...(part[0].comment ? { note: part[0].comment } : {}),
+      });
     });
   }
   return blocks;
+}
+
+/** The entries behind one block id: the whole request, or one year's part of it. */
+export function blockPart(groups, blockId) {
+  const [leaveId, year] = String(blockId).split('#');
+  const g = groups.get(leaveId);
+  if (!g) return null;
+  if (!year) {
+    const first = weekYear(g.entries[0].date);
+    return { ...g, entries: g.entries.filter(e => weekYear(e.date) === first) };
+  }
+  return { ...g, entries: g.entries.filter(e => weekYear(e.date) === Number(year)) };
 }
 
 /** New leave: one entry per working day of the week range. */
