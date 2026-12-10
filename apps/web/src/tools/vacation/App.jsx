@@ -214,9 +214,14 @@ export default function App() {
     document.addEventListener('keydown', handler, true);
     return () => document.removeEventListener('keydown', handler, true);
   }, [undo, redo]);
+  // Old request id -> new one, kept for the page's life (a plain Map, not state).
+  const [movedTo] = useState(() => new Map());
   const sharedEdit = useMemo(() => {
     if (!shared) return null;
-    const blockOf = id => sharedBlocks.find(b => b.id === id);
+    // A drag onto another operator makes a new request; later moves in the
+    // same gesture still use the old id, so it points at the new one.
+    const live = id => { let x = id; while (movedTo.has(x)) x = movedTo.get(x); return x; };
+    const blockOf = id => sharedBlocks.find(b => b.id === live(id));
     const personOf = opId => operators.find(o => o.id === opId)?.personId;
     return {
       add: (opId, sw, ew, status = 'draft') => {
@@ -224,14 +229,17 @@ export default function App() {
         if (!personId) { flash(t('Link this operator to a People profile first')); return; }
         leaveCommit(addLeaveOps({ leaveId: `lv_${uid()}`, personId, year: planYear, startWeek: sw, endWeek: ew, status, reasonId: vacReason }, isWorkDay));
       },
-      update: (id, patch) => {
+      update: (rawId, patch) => {
+        const id = live(rawId);
         const b = blockOf(id); const g = blockPart(groups, id);
         if (!b || !g) return;
         const next = { year: b.year, startWeek: patch.startWeek ?? b.startWeek, endWeek: patch.endWeek ?? b.endWeek, status: b.status };
         const personId = patch.operatorId ? personOf(patch.operatorId) : b.personId;
         if (!personId) { flash(t('Link this operator to a People profile first')); return; }
         if (personId !== b.personId) {
-          leaveCommit([...deleteLeaveOps(g), ...addLeaveOps({ leaveId: `lv_${uid()}`, personId, ...next, reasonId: g.entries[0]?.reasonId || vacReason, note: b.note }, isWorkDay)]);
+          const leaveId = `lv_${uid()}`;
+          movedTo.set(id, leaveId);
+          leaveCommit([...deleteLeaveOps(g), ...addLeaveOps({ leaveId, personId, ...next, reasonId: g.entries[0]?.reasonId || vacReason, note: b.note }, isWorkDay)]);
         } else leaveCommit(resizeLeaveOps(g, next, isWorkDay));
       },
       remove: id => { const g = blockPart(groups, id); if (g) leaveCommit(deleteLeaveOps(g)); },
@@ -245,7 +253,7 @@ export default function App() {
       clearDay: (id, date) => { const g = blockPart(groups, id); const b = blockOf(id); if (g && b) leaveCommit(dayStatusOps(g, date, b.status) || []); },
       note: (id, note) => { const g = blockPart(groups, id); if (g) leaveCommit(noteOps(g, note)); },
     };
-  }, [shared, sharedBlocks, groups, operators, planYear, vacReason, isWorkDay, leaveCommit, flash, t]);
+  }, [shared, sharedBlocks, groups, operators, planYear, vacReason, isWorkDay, leaveCommit, flash, t, movedTo]);
 
   // Moving the old week blocks into dated entries. Only offered outside
   // production until the owner approves the production run (UPGRADE §5a).

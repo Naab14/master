@@ -70,6 +70,8 @@ export function blocksFromEntries(entries, operators) {
       const byWeek = new Map();
       for (const e of part) byWeek.set(isoWeek(e.date), [...(byWeek.get(isoWeek(e.date)) || []), e]);
       for (const [w, es] of byWeek) { const ws = mainStatus(es); if (ws !== status) weekStatuses[w] = ws; }
+      // A week inside the range with no entry left isn't leave at all.
+      for (let w = isoWeek(part[0].date); w <= isoWeek(part[part.length - 1].date); w++) if (!byWeek.has(w)) weekStatuses[w] = 'none';
       blocks.push({
         id: i === 0 ? g.leaveId : `${g.leaveId}#${year}`, leaveId: g.leaveId, operatorId, personId: g.personId, year, status,
         startWeek: isoWeek(part[0].date), endWeek: isoWeek(part[part.length - 1].date),
@@ -101,15 +103,40 @@ export function addLeaveOps({ leaveId, personId, year, startWeek, endWeek, statu
     .map(d => ({ op: 'put', col: 'entries', id: entryId(leaveId, d), value: entry(leaveId, personId, d, status, { reasonId, note }) }));
 }
 
-/** Move or resize: days leaving the range are deleted, new days get the block's status. */
+/** Move or resize. Unchanged range: nothing. A move keeps the request's exact
+ * days (and their statuses), shifted by whole weeks. A resize keeps the days
+ * already in range and fills only the weeks it adds. */
 export function resizeLeaveOps(group, { year, startWeek, endWeek, status, reasonId }, isWorkDay) {
-  const want = new Set(leaveDates(group.personId, year, startWeek, endWeek, isWorkDay));
   const have = new Map(group.entries.map(e => [e.date, e]));
+  if (!group.entries.length) return [];
+  const first = group.entries[0].date, last = group.entries[group.entries.length - 1].date;
+  const curYear = weekYear(first), curStart = isoWeek(first), curEnd = isoWeek(last);
+  if (curYear === year && curStart === startWeek && curEnd === endWeek) return [];
+  const want = new Map(); // date -> entry it comes from (null: a new day)
+  if (curYear === year && endWeek - startWeek === curEnd - curStart) {
+    const shift = (startWeek - curStart) * 7;
+    for (const e of group.entries) want.set(addDays(e.date, shift), e);
+  } else {
+    const inRange = d => weekYear(d) === year && isoWeek(d) >= startWeek && isoWeek(d) <= endWeek;
+    for (const e of group.entries) if (inRange(e.date)) want.set(e.date, e);
+    for (const d of leaveDates(group.personId, year, startWeek, endWeek, isWorkDay)) {
+      const w = isoWeek(d);
+      if (curYear !== year || w < curStart || w > curEnd) want.set(d, null);
+    }
+  }
   const note = group.entries[0]?.comment;
   const reason = reasonId || group.entries[0]?.reasonId;
   const ops = [];
   for (const [d, e] of have) if (!want.has(d)) ops.push({ op: 'del', col: 'entries', id: e.id });
-  for (const d of want) if (!have.has(d)) ops.push({ op: 'put', col: 'entries', id: entryId(group.leaveId, d), value: entry(group.leaveId, group.personId, d, status, { reasonId: reason, note }) });
+  for (const [d, src] of want) {
+    const cur = have.get(d);
+    const st = src ? src.leaveStatus : status;
+    if (cur && cur.leaveStatus === st) continue;
+    const value = cur ? { ...cur, leaveStatus: st, tentative: st !== 'approved' }
+      : src ? { ...src, id: entryId(group.leaveId, d), date: d }
+        : entry(group.leaveId, group.personId, d, status, { reasonId: reason, note });
+    ops.push({ op: 'put', col: 'entries', id: value.id, value });
+  }
   return ops;
 }
 

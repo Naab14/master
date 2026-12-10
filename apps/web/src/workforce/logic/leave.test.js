@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { addLeaveOps, blockPart, leaveStatusFor, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
-import { weekday } from './time';
+import { weekday, isoWeek as isoWeekOf } from './time';
 import { statusInWeek } from '../../tools/vacation/coverage';
 
 // Works Mon–Thu only, to see that leave lands on working days.
@@ -106,5 +106,29 @@ describe('one leave record', () => {
     expect(b.weekStatuses).toEqual({ 2: 'approved' });
     expect(statusInWeek(b, 2)).toBe('approved');
     expect(statusInWeek(b, 3)).toBe('requested');
+  });
+
+  it('a drag that ends where it started changes nothing; a move keeps the exact days', () => {
+    const tue = entries.filter(e => e.date === '2027-01-12');
+    const g = leaveGroups(tue).get('lv1');
+    expect(resizeLeaveOps(g, { year: 2027, startWeek: 2, endWeek: 2, status: 'requested' }, isWorkDay)).toEqual([]);
+    const moved = apply(tue, resizeLeaveOps(g, { year: 2027, startWeek: 4, endWeek: 4, status: 'requested' }, isWorkDay));
+    expect(moved.map(e => e.date)).toEqual(['2027-01-26']);
+  });
+
+  it('a resize keeps the days already chosen and fills only the added weeks', () => {
+    const tue = entries.filter(e => e.date === '2027-01-12');
+    const g = leaveGroups(tue).get('lv1');
+    const grown = apply(tue, resizeLeaveOps(g, { year: 2027, startWeek: 2, endWeek: 3, status: 'requested' }, isWorkDay));
+    expect(grown.filter(e => e.date < '2027-01-18').map(e => e.date)).toEqual(['2027-01-12']);
+    expect(grown.filter(e => e.date >= '2027-01-18')).toHaveLength(4);
+  });
+
+  it('a week with no entry left inside a request is not counted as away', () => {
+    const add4 = apply([], addLeaveOps({ leaveId: 'lvg', personId: 'p1', year: 2027, startWeek: 2, endWeek: 4, status: 'approved', reasonId: 'vac' }, isWorkDay));
+    const gap = add4.filter(e => isoWeekOf(e.date) !== 3);
+    const [b] = blocksFromEntries(gap, operators);
+    expect(statusInWeek(b, 2)).toBe('approved');
+    expect(statusInWeek(b, 3)).toBe('none');
   });
 });
