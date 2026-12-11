@@ -86,13 +86,18 @@ export default function ScheduleView() {
   const byShift = pref.groupBy === 'shift';
   const groups = useMemo(() => {
     if (byShift) {
-      const shiftOn = p => grid.get(p.id)?.[focusIdx]?.shiftTypeId || null;
-      const heads = [...shiftTypes.map(st => ({ id: st.id, name: st.name, color: st.color })), { id: null, name: t('Off') }];
+      // A shift removed in Setup can still be named by a pattern: those people
+      // get their own group rather than disappearing.
+      const shiftOn = p => {
+        const id = grid.get(p.id)?.[focusIdx]?.shiftTypeId || null;
+        return id && !wf.shiftTypes[id] ? 'removed' : id;
+      };
+      const heads = [...shiftTypes.map(st => ({ id: st.id, name: st.name, color: st.color })), { id: 'removed', name: t('Removed shift') }, { id: null, name: t('Off') }];
       return heads.map(h => ({ key: `shift:${h.id || 'off'}`, team: h, people: people.filter(p => shiftOn(p) === h.id) })).filter(g => g.people.length);
     }
     const teams = [...list(wf.teams).sort((a, b) => a.name.localeCompare(b.name)), { id: null, name: t('No team') }];
     return teams.map(team => ({ key: team.id || 'none', team, people: people.filter(p => (p.teamId || null) === team.id) })).filter(g => g.people.length);
-  }, [byShift, grid, focusIdx, shiftTypes, wf.teams, people, t]);
+  }, [byShift, grid, focusIdx, shiftTypes, wf.shiftTypes, wf.teams, people, t]);
 
   // Feedback for anything that changes a shift (a drop, a key, Undo, a
   // colleague's edit): the cells that changed give a short pulse.
