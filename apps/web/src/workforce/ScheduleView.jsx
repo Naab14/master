@@ -30,7 +30,7 @@ export default function ScheduleView() {
   const { t, fmt } = useI18n();
   const { wf, idx, can, commit, undo, redo, canUndo, canRedo, phase } = useWorkforce();
   const today = todayIn();
-  const [pref, setPref] = usePref('schedule', { view: 'people', anchor: today, cell: 44, density: 'comfortable', team: 'all', emp: 'all', skill: '', shifts: [], q: '', collapsed: {}, scrollTop: 0 });
+  const [pref, setPref] = usePref('schedule', { view: 'people', anchor: today, cell: 44, density: 'comfortable', team: 'all', emp: 'all', skill: '', shifts: [], q: '', groupBy: 'team', collapsed: {}, scrollTop: 0 });
   const [sel, setSel] = useState(null);          // { personId, date }
   const [cellSheet, setCellSheet] = useState(null);
   const [daySheet, setDaySheet] = useState(null);
@@ -81,10 +81,18 @@ export default function ScheduleView() {
   const clearFilters = () => setPref({ shifts: [], q: '', team: 'all', emp: 'all', skill: '' });
   const shownShiftTypes = pickedShifts.length ? shiftTypes.filter(st => pickedShifts.includes(st.id)) : shiftTypes;
 
+  // Rows are grouped by team, or by the shift each person works on the
+  // focus day (the same day the shift chips look at).
+  const byShift = pref.groupBy === 'shift';
   const groups = useMemo(() => {
+    if (byShift) {
+      const shiftOn = p => grid.get(p.id)?.[focusIdx]?.shiftTypeId || null;
+      const heads = [...shiftTypes.map(st => ({ id: st.id, name: st.name, color: st.color })), { id: null, name: t('Off') }];
+      return heads.map(h => ({ key: `shift:${h.id || 'off'}`, team: h, people: people.filter(p => shiftOn(p) === h.id) })).filter(g => g.people.length);
+    }
     const teams = [...list(wf.teams).sort((a, b) => a.name.localeCompare(b.name)), { id: null, name: t('No team') }];
-    return teams.map(team => ({ team, people: people.filter(p => (p.teamId || null) === team.id) })).filter(g => g.people.length);
-  }, [wf.teams, people, t]);
+    return teams.map(team => ({ key: team.id || 'none', team, people: people.filter(p => (p.teamId || null) === team.id) })).filter(g => g.people.length);
+  }, [byShift, grid, focusIdx, shiftTypes, wf.teams, people, t]);
 
   // Feedback for anything that changes a shift (a drop, a key, Undo, a
   // colleague's edit): the cells that changed give a short pulse.
@@ -148,7 +156,7 @@ export default function ScheduleView() {
   }, [canEdit, wf, idx, commit, t, fmt]);
 
   const moveSel = (dx, dy) => {
-    const flat = groups.flatMap(g => (pref.collapsed[g.team.id || 'none'] ? [] : g.people));
+    const flat = groups.flatMap(g => (pref.collapsed[g.key] ? [] : g.people));
     if (!flat.length) return;
     const cur = sel || { personId: flat[0].id, date: days.includes(today) ? today : days[0] };
     const row = Math.min(flat.length - 1, Math.max(0, flat.findIndex(p => p.id === cur.personId) + dy));
@@ -228,8 +236,10 @@ export default function ScheduleView() {
               <span className="cal__dot" style={{ background: st.color }} aria-hidden="true" />{st.name}
             </button>
           ))}
-          {(pickedShifts.length > 0 || pref.q) && <span className="text-xs text-ink-3 self-center">{t('Shifts on {date}', { date: fmt.date(focusDay) })}</span>}
+          {(pickedShifts.length > 0 || pref.q || byShift) && <span className="text-xs text-ink-3 self-center">{t('Shifts on {date}', { date: fmt.date(focusDay) })}</span>}
         </div>
+        <Segmented label={t('Group by')} value={byShift ? 'shift' : 'team'} onChange={groupBy => setPref({ groupBy })} className="ui-seg--small"
+          options={[{ value: 'team', label: t('Team') }, { value: 'shift', label: t('Shift') }]} />
         <Input type="search" value={pref.q || ''} onChange={e => setPref({ q: e.target.value })} className="sch-search"
           placeholder={t('Search name, shift or competency')} aria-label={t('Search name, shift or competency')} />
         <Select value={pref.team} onChange={e => setPref({ team: e.target.value })} aria-label={t('Team')}>
@@ -270,7 +280,7 @@ export default function ScheduleView() {
               </button>
             ))}
             {groups.map(g => {
-              const key = g.team.id || 'none';
+              const key = g.key;
               const closed = !!pref.collapsed[key];
               return (
                 <Group key={key} team={g.team} count={g.people.length} closed={closed} onToggle={() => setPref(p => ({ ...p, collapsed: { ...p.collapsed, [key]: !closed } }))}>
