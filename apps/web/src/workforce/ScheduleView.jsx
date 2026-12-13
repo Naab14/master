@@ -19,6 +19,7 @@ import { findPeople } from './logic/find';
 import CellSheet from './CellSheet';
 import DaySheet from './DaySheet';
 import LeaveSheet from './LeaveSheet';
+import StaffingStrip from './StaffingStrip';
 import { flyTo, pulse } from './motion';
 import { reqLabel } from './labels';
 
@@ -30,7 +31,7 @@ export default function ScheduleView() {
   const { t, fmt } = useI18n();
   const { wf, idx, can, commit, undo, redo, canUndo, canRedo, phase } = useWorkforce();
   const today = todayIn();
-  const [pref, setPref] = usePref('schedule', { view: 'people', anchor: today, cell: 44, density: 'comfortable', team: 'all', emp: 'all', skill: '', shifts: [], q: '', groupBy: 'team', collapsed: {}, scrollTop: 0 });
+  const [pref, setPref] = usePref('schedule', { view: 'people', anchor: today, cell: 44, density: 'comfortable', team: 'all', emp: 'all', skill: '', shifts: [], q: '', groupBy: 'team', staffOpen: !window.matchMedia?.('(max-width: 640px)').matches, collapsed: {}, scrollTop: 0 });
   const [sel, setSel] = useState(null);          // { personId, date }
   const [cellSheet, setCellSheet] = useState(null);
   const [daySheet, setDaySheet] = useState(null);
@@ -267,6 +268,10 @@ export default function ScheduleView() {
         <Button variant="ghost" disabled={!canRedo} onClick={redo} title="Ctrl+Shift+Z">↷ {t('Redo')}</Button>
       </div>
 
+      {pref.view === 'people' && (
+        <StaffingStrip wf={wf} shiftTypes={shownShiftTypes} coverage={coverage} idx={focusIdx} date={focusDay}
+          open={pref.staffOpen !== false} onToggle={() => setPref(p => ({ ...p, staffOpen: p.staffOpen === false }))} onPick={setDaySheet} />
+      )}
       {pref.view === 'people' && !people.length && basePeople.length > 0 && (
         <Empty title={t('No one matches these filters')} action={<Button onClick={clearFilters}>{t('Clear filters')}</Button>}>
           {t('Try another shift, or search for a name, shift or competency.')}

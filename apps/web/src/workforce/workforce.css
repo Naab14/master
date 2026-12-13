@@ -241,3 +241,22 @@
 .shell-tab { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; height: 54px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 10px; font-weight: 600; opacity: .7; cursor: pointer; }
 .shell-tab[aria-current='page'] { opacity: 1; box-shadow: inset 0 3px 0 var(--accent); background: var(--surface-soft); }
 .shell-tab > span:first-child { font-size: 18px; line-height: 1; }
+
+/* Staffing strip: one day's staffing pinned under the toolbar (requirement 4) */
+.sch-staff { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-4); border-bottom: 1px solid var(--line); background: var(--surface-ground); min-width: 0; }
+.sch-staff__head { display: inline-flex; align-items: center; gap: 6px; flex: none; background: none; border: 0; padding: 4px 0; color: var(--ink-1); font: inherit; font-size: var(--text-label); cursor: pointer; }
+.sch-staff__list { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.sch-staff__list::-webkit-scrollbar { display: none; }
+.sch-staff__item { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 4px 10px; border-radius: var(--radius-pill, 999px); border: 1px solid var(--line); background: var(--surface-panel, var(--surface-ground)); color: var(--ink-2); font: inherit; font-size: var(--text-label); cursor: pointer; white-space: nowrap; }
+.sch-staff__item b { color: var(--ink-1); }
+.sch-staff__item[data-level='met'] { border-color: var(--ok-fg); }
+.sch-staff__item[data-level='risk'] { border-color: var(--warn-fg); }
+.sch-staff__item[data-level='short'] { border-color: var(--bad-solid); }
+.sch-staff__short { color: var(--bad-fg); font-weight: 600; }
+.sch-staff__risk { color: var(--warn-fg); }
+@media (max-width: 640px) {
+  .sch-staff { padding: 4px var(--space-3); }
+  .sch-staff__head .text-ink-3 { display: none; }
+  /* The pinned strip replaces the bottom coverage rows, which took a fifth of the screen. */
+  .sch__cov, .sch__cov-name { display: none; }
+}
