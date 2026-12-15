@@ -57,7 +57,7 @@ export default function BlockPopover({ x, y, block, dateStr, onSetStatus, onDele
               }}>
               <span className="inline-block h-3 w-3 rounded-sm" style={swatch(s)} />
               {t(STATUS_LABELS[s])}
-              {s === block.status && !hasOverride && <span className="ml-auto text-[10px] text-ink-3">{t('(whole block)')}</span>}
+              {s === block.status && !hasOverride && <span className="ml-auto text-[11px] text-ink-3">{t('(whole block)')}</span>}
               {hasOverride && dayStatus !== 'off' && s === block.dayStatuses[dateStr] && <span className="ml-auto text-[10px]" aria-hidden="true">●</span>}
             </button>
           ))}

@@ -312,18 +312,6 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); }
   transform: translateY(-1px);
 }
 
-/* ── Impact heading — Epilogue italic gradient ────────────────────────────── */
-.impact-heading {
-  font-family: var(--font-heading);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.05em;
-  background: linear-gradient(135deg, #818CF8 0%, #C7D2FE 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
 /* ── Touch-device adjustments ──────────────────────────────────────────────
  * Target both no-hover devices and coarse-pointer devices (hybrids/tablets)
  * to avoid hover-flicker and stray transforms on tap.

@@ -168,7 +168,7 @@ export default function CalendarView({ state, patchTask, onEdit }) {
                     <button
                       type="button"
                       onClick={e => { e.stopPropagation(); toggleDone(task); }}
-                      className={`tl-icon !min-h-0 !min-w-0 shrink-0 !p-0 text-inherit ${mode === 'month' ? 'tl-hide-sm' : ''}`}
+                      className={`tl-icon !min-h-6 !min-w-6 -my-0.5 shrink-0 !p-0 text-inherit ${mode === 'month' ? 'tl-hide-sm' : ''}`}
                       title={st === 'finished' ? t('Reopen') : t('Mark as completed')}
                       aria-label={st === 'finished' ? t('Reopen') : t('Mark as completed')}
                     >

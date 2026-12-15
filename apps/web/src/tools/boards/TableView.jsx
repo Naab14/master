@@ -3,7 +3,7 @@ import * as api from '../../api';
 import { useI18n } from '../../i18n';
 import { Confirm } from '../../workforce/ui';
 import { usePopover } from './popover-context';
-import { statusColumn } from './util';
+import { statusColumn, textOn } from './util';
 import Avatar from './Avatar';
 
 const filteredItems = (group, search) =>
@@ -244,13 +244,13 @@ function Cell({ board, item, col, setItem }) {
       <button
         type="button"
         className="tl-status"
-        style={{ background: def ? def.color : 'var(--ink-3)' }}
+        style={{ background: def ? def.color : 'var(--ink-3)', color: def ? textOn(def.color) : undefined }}
         aria-label={`${col.title}: ${value || t('No status')}`}
         onClick={e => openPopover(e, (
           <>
             {(col.labels || []).map(l => (
               <button key={l.label} type="button" className="tl-status"
-                style={{ background: l.color }}
+                style={{ background: l.color, color: textOn(l.color) }}
                 onClick={() => { commit(l.label); closePopover(); }}>
                 {l.label}
               </button>

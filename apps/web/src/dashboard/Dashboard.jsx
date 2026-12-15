@@ -7,6 +7,7 @@ import PlanningCards from '../workforce/PlanningCards';
 import { useLeaveEntries } from '../workforce/derive';
 import { blocksFromEntries } from '../workforce/logic/leave';
 import { useI18n } from '../i18n';
+import { Pill } from '../ui';
 
 /* ── Date helpers ─────────────────────────────────────────────────────────── */
 function todayStr() {
@@ -28,32 +29,19 @@ function effStatus(task, today) {
   return task.due_date < today ? 'overdue' : 'current';
 }
 
-const LEVEL_COLORS = {
-  green: 'var(--coverage-green)',
-  yellow: 'var(--coverage-yellow)',
-  red: 'var(--coverage-red)',
-};
+const PILL_TONE = { green: 'ok', yellow: 'warn', red: 'bad' };
 
-/* ── Card chrome ──────────────────────────────────────────────────────────── */
+/* ── Card chrome: same look as the planning cards above ──────────────────── */
 function Card({ title, subtitle, onOpen, children }) {
   const { t } = useI18n();
   return (
-    <section
-      className="flex flex-col gap-3 p-5"
-      style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', borderRadius: 'var(--border-radius)', boxShadow: 'var(--shadow-lg)' }}
-    >
+    <section className="flex flex-col gap-3 rounded-panel border border-line bg-panel p-4">
       <header className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-extrabold" style={{ fontFamily: 'var(--font-heading)' }}>{title}</h2>
-          {subtitle && <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{subtitle}</p>}
+          <h2 className="t-section">{title}</h2>
+          {subtitle && <p className="text-xs text-ink-3">{subtitle}</p>}
         </div>
-        <button
-          onClick={onOpen}
-          className="shrink-0 rounded-full px-3 py-1 text-xs font-bold text-white"
-          style={{ background: 'var(--accent)' }}
-        >
-          {t('Open')} →
-        </button>
+        <button type="button" className="ui-btn ui-btn--ghost shrink-0" onClick={onOpen}>{t('Open')} →</button>
       </header>
       {children}
     </section>
@@ -62,9 +50,9 @@ function Card({ title, subtitle, onOpen, children }) {
 
 function Stat({ value, label, tone }) {
   return (
-    <div className="flex flex-col items-center rounded-lg px-3 py-2" style={{ background: 'var(--bg-secondary)' }}>
-      <span className="text-2xl font-black leading-tight" style={tone ? { color: tone } : undefined}>{value}</span>
-      <span className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>{label}</span>
+    <div className="flex flex-col items-center rounded-control bg-soft px-3 py-2">
+      <span className="text-2xl font-bold leading-tight tabular-nums" style={tone ? { color: tone } : undefined}>{value}</span>
+      <span className="text-xs text-ink-3">{label}</span>
     </div>
   );
 }
@@ -147,7 +135,7 @@ export default function Dashboard({ onNavigate }) {
         <h1 className="text-3xl font-black tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>
           {new Date().getHours() < 12 ? t('Good morning.') : new Date().getHours() < 18 ? t('Good afternoon.') : t('Good evening.')}
         </h1>
-        <p className="mb-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
+        <p className="mb-6 text-sm text-ink-3">
           {fmt.date(today, 'long')} · {t('week')} {week}
         </p>
 
@@ -159,7 +147,7 @@ export default function Dashboard({ onNavigate }) {
           </div>
         )}
 
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
           {/* ── Shift HQ ────────────────────────────────────────────────── */}
           <Card title={t('Shift HQ')} subtitle={t('Today on shift')} onOpen={() => onNavigate('shifts')}>
             {shiftStats ? (
@@ -177,38 +165,35 @@ export default function Dashboard({ onNavigate }) {
                     </li>
                   ))}
                   {shiftStats.dueToday.length === 0 && (
-                    <li style={{ color: 'var(--text-secondary)' }}>{t('Nothing due today')}</li>
+                    <li className="text-ink-3">{t('Nothing due today')}</li>
                   )}
                 </ul>
               </>
             ) : (
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('No shift data yet.')}</p>
+              <p className="text-sm text-ink-3">{t('No shift data yet.')}</p>
             )}
           </Card>
 
           {/* ── Vacations / coverage ────────────────────────────────────── */}
-          <Card title={t('Vacations')} subtitle={`${t('Coverage')} · ${t('week')} ${week}`} onOpen={() => onNavigate('vacation')}>
+          <Card title={t('Vacations')} subtitle={t('Vacation plan, week {w}, per process', { w: week })} onOpen={() => onNavigate('vacation')}>
             {vacStats ? (
               <>
-                <div className="flex items-center gap-2 text-sm font-bold">
-                  <span className="inline-block h-3 w-3 rounded-full" style={{ background: LEVEL_COLORS[vacStats.worst] }} />
-                  {vacStats.worst === 'green' ? t('All processes covered') : vacStats.worst === 'yellow' ? t('Coverage tight') : t('Coverage gap')}
+                {/* The weekly vacation plan, not today's shifts: today's answer is in Coverage today above. */}
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Pill tone={PILL_TONE[vacStats.worst]}>{vacStats.worst === 'green' ? t('Enough cover') : vacStats.worst === 'yellow' ? t('Tight') : t('Gap')}</Pill>
+                  <span>{vacStats.worst === 'green' ? t('The vacation plan leaves enough cover this week') : t('Check the vacation plan for this week')}</span>
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {Object.entries(vacStats.perProcess).map(([proc, level]) => (
-                    <span key={proc} className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ background: LEVEL_COLORS[level] }}>
-                      {proc}
-                    </span>
-                  ))}
+                  {Object.entries(vacStats.perProcess).map(([proc, level]) => <Pill key={proc} tone={PILL_TONE[level]}>{proc}</Pill>)}
                 </div>
-                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                <p className="text-sm text-ink-3">
                   {vacStats.out.length
                     ? t('Out this week: {names}', { names: vacStats.out.map(o => o.name.split(' ')[0]).join(', ') })
                     : t('Nobody on vacation this week.')}
                 </p>
               </>
             ) : (
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-sm text-ink-3">
                 {t('Open the vacation planner once to set up the workspace.')}
               </p>
             )}
@@ -232,7 +217,7 @@ export default function Dashboard({ onNavigate }) {
                 </ul>
               </>
             ) : (
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{t('No boards yet.')}</p>
+              <p className="text-sm text-ink-3">{t('No boards yet.')}</p>
             )}
           </Card>
         </div>

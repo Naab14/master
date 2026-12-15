@@ -94,7 +94,7 @@ export default function DayZoomGrid({
               ? `${holidaysByDate[c.dateStr].name} — ${c.dateStr}`
               : undefined;
             return (
-              <div key={idx} className="flex flex-col items-center justify-center text-[10px] font-medium"
+              <div key={idx} className="flex flex-col items-center justify-center text-[11px] font-medium"
                 title={headerTitle}
                 style={{
                   width: DAY_COL_W, minWidth: DAY_COL_W, height: CELL_H,
@@ -179,7 +179,7 @@ export default function DayZoomGrid({
 
                   return (
                     <div key={idx}
-                      className={`tl-daycell flex items-center justify-center text-[9px] relative ${bgClass}`} data-op={op.id} data-date={c.dateStr}
+                      className={`tl-daycell flex items-center justify-center text-[11px] relative ${bgClass}`} data-op={op.id} data-date={c.dateStr}
                       title={holidayTitle}
                       style={{ width: DAY_COL_W, minWidth: DAY_COL_W, height: CELL_H, borderRight, ...cellStyle }}
                       onClick={e => handleDayClick(e, op, weekBlock, c.dateStr, c.week)}>
