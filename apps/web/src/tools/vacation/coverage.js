@@ -1,4 +1,5 @@
 import { PROCESSES } from './data';
+import { addDays, isoWeekStart } from '../../workforce/logic/time';
 
 /**
  * Calculate weekly coverage across all processes intelligently.
@@ -100,5 +101,16 @@ export function getCoverage(operators, vacationBlocks, demand, process, week, sh
 
 /** A block's status in one week: shared leave can differ week to week. */
 export function statusInWeek(block, week) {
+  if (block.dayStatuses && everyDayRemoved(block, week)) return 'none';
   return block.weekStatuses?.[week] || block.status;
+}
+
+/* "Remove this day only" marks days 'off'. A week whose leave days are all
+ * removed is not leave: its exact dates, or Mon–Fri for a plain week block. */
+function everyDayRemoved(block, week) {
+  const year = Number.isInteger(block.year) ? block.year : 2026;
+  const monday = isoWeekStart(year, week);
+  const weekDays = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(monday, i));
+  const days = block.dates ? block.dates.filter(d => weekDays.includes(d)) : weekDays.slice(0, 5);
+  return days.length > 0 && days.every(d => block.dayStatuses[d] === 'off');
 }
