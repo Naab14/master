@@ -13,7 +13,7 @@ const ZOOM_TRANSITION_MS = 250;
 export default function CalendarGrid({
   operators, vacationBlocks, demand, settings, weeks, holidayMap,
   onAddBlock, onUpdateBlock, onDeleteBlock, onSetBlockStatus,
-  onSetBlockDayStatus, onClearBlockDayStatus, onSetBlockNote,
+  onSetBlockDayStatus, onClearBlockDayStatus, onRemoveBlockDay, onSetBlockNote,
   setStartWeek, showDemand, onToggleDemand, updateDemand,
   zoom, onZoomChange, planYear, onPlanYear,
 }) {
@@ -293,7 +293,7 @@ export default function CalendarGrid({
         <BlockPopover x={popover.x} y={popover.y} block={popover.block}
           dateStr={popover.dateStr}
           onSetStatus={onSetBlockStatus} onDelete={onDeleteBlock}
-          onSetDayStatus={onSetBlockDayStatus} onClearDayStatus={onClearBlockDayStatus}
+          onSetDayStatus={onSetBlockDayStatus} onClearDayStatus={onClearBlockDayStatus} onRemoveDay={onRemoveBlockDay}
           onSetNote={onSetBlockNote}
           onClose={() => setPopover(null)} />
       )}

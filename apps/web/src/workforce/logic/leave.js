@@ -176,10 +176,17 @@ export function migrateBlocks(blocks, operators, { reasonId, legacyYear = 2026 }
     const leaveId = `lv_${b.id}`;
     for (const d of leaveDates(personId, year, b.startWeek, b.endWeek, isWorkDay)) {
       const status = b.dayStatuses?.[d] || b.status || 'approved';
+      if (status === 'off') continue; // a day removed from the week block
       ops.push({ op: 'put', col: 'entries', id: entryId(leaveId, d), value: entry(leaveId, personId, d, status, { reasonId, note: b.note }) });
     }
   }
   return { ops, skipped };
+}
+
+/** Remove one day from a request. Null if the day has no entry. */
+export function removeDayOps(group, date) {
+  const e = group.entries.find(x => x.date === date);
+  return e ? [{ op: 'del', col: 'entries', id: e.id }] : null;
 }
 
 /** Editing a leave day elsewhere: decided means approved; undecided keeps draft/requested. */

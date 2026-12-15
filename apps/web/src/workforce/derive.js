@@ -34,7 +34,7 @@ export function useVacationToolAbsences() {
       const to = addDays(isoWeekStart(year, b.endWeek), 6);
       for (const date of dateRange(from, to)) {
         const status = b.dayStatuses?.[date] || b.status;
-        if (status === 'draft') continue;
+        if (status === 'draft' || status === 'off') continue; // 'off': one day removed from the block
         out.push({ personId, date, fullDay: true, hours: null, reasonId: 'vacation', category: 'vacation', tentative: status !== 'approved', source: 'vacations' });
       }
     }

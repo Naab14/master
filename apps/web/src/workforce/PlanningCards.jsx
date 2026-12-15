@@ -12,6 +12,7 @@ import { computeCoverage } from './logic/coverage';
 import { upcomingEvents } from './logic/events';
 import { expiringCerts } from './logic/training';
 import { reqLabel } from './labels';
+import { dayLink } from './logic/links';
 
 export default function PlanningCards({ onNavigate }) {
   const { t, fmt } = useI18n();
@@ -56,7 +57,7 @@ export default function PlanningCards({ onNavigate }) {
             <span className="cal__dot" style={{ background: st.color }} /><strong>{st.name}</strong>
             <span className="text-ink-3">{t('{a} of {s} scheduled people available', { a: c.available.length, s: c.scheduled.length })}</span>
             <span className="flex-1" /><Pill tone={STATUS_TONE[c.level]}>{levelText[c.level]}</Pill>
-            {c.results.filter(r => r.status === 'short').map(r => <span key={r.req.id} className="w-full text-xs font-semibold text-bad-fg">{reqLabel(wf, r.req)}: {r.filled}/{r.required}</span>)}
+            {c.results.filter(r => r.status === 'short').map(r => <a key={r.req.id} href={dayLink(today, st.id, r.req.id)} className="wf-gap w-full text-xs font-semibold text-bad-fg">{reqLabel(wf, r.req)}: {t('{f} of {r} possible', { f: r.filled, r: r.required })} →</a>)}
           </div>
         ))}
         <p className="text-xs text-ink-3">{data.away.length ? `${t('Away')}: ${data.away.map(name).join(', ')}` : t('Nobody is recorded as away today.')}</p>
@@ -76,7 +77,7 @@ export default function PlanningCards({ onNavigate }) {
         {data.warnings.length === 0 && needs === 0 && data.certs.length === 0 && <p className="text-sm text-ink-3">{t('Nothing right now.')}</p>}
         <ul className="flex flex-col gap-1 text-sm">
           {data.warnings.slice(0, 5).map(w => (
-            <li key={w.d + w.st.id}><Pill tone="bad" className="mr-2">{fmt.date(w.d)} {w.st.code}</Pill>{w.reqs.map(r => `${reqLabel(wf, r.req)} ${r.filled}/${r.required}`).join(', ')}</li>
+            <li key={w.d + w.st.id}><Pill tone="bad" className="mr-2">{fmt.date(w.d)} {w.st.code}</Pill>{w.reqs.map((r, i) => <span key={r.req.id}>{i > 0 && ', '}<a href={dayLink(w.d, w.st.id, r.req.id)} className="wf-gap">{reqLabel(wf, r.req)} {r.filled}/{r.required}</a></span>)}</li>
           ))}
           {data.warnings.length > 5 && <li className="text-xs text-ink-3">{t('…and {n} more short shifts in the next two weeks', { n: data.warnings.length - 5 })}</li>}
           {data.pendingMoves.length > 0 && <li><Pill tone="warn" className="mr-2">{data.pendingMoves.length}</Pill>{t('team moves waiting for a manager')}</li>}

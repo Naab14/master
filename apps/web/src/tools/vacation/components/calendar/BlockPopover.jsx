@@ -5,7 +5,7 @@ import { useI18n } from '../../../../i18n';
 const HATCH = { backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.1) 2px, rgba(0,0,0,0.1) 4px)', borderStyle: 'dashed' };
 const swatch = s => ({ background: STATUS_COLORS[s].bg, border: `1px solid ${STATUS_COLORS[s].border}`, ...(s === 'requested' ? HATCH : {}) });
 
-export default function BlockPopover({ x, y, block, dateStr, onSetStatus, onDelete, onSetDayStatus, onClearDayStatus, onSetNote, onClose }) {
+export default function BlockPopover({ x, y, block, dateStr, onSetStatus, onDelete, onSetDayStatus, onClearDayStatus, onRemoveDay, onSetNote, onClose }) {
   const { t, fmt } = useI18n();
   const ref = useRef(null);
   const [noteDraft, setNoteDraft] = useState(block?.note || '');
@@ -44,6 +44,7 @@ export default function BlockPopover({ x, y, block, dateStr, onSetStatus, onDele
       {dateStr && (
         <>
           <div className="tl-menu-label">{t('Day: {date}', { date: fmt.date(dateStr) })}</div>
+          {dayStatus === 'off' && <div className="px-2 pb-1 text-xs text-ink-3">{t('Removed from this leave. Pick a status to add it back.')}</div>}
           {STATUSES.map(s => (
             <button key={`day-${s}`} type="button" className="tl-menu-item" aria-current={dayStatus === s || undefined}
               onClick={() => {
@@ -57,9 +58,14 @@ export default function BlockPopover({ x, y, block, dateStr, onSetStatus, onDele
               <span className="inline-block h-3 w-3 rounded-sm" style={swatch(s)} />
               {t(STATUS_LABELS[s])}
               {s === block.status && !hasOverride && <span className="ml-auto text-[10px] text-ink-3">{t('(whole block)')}</span>}
-              {hasOverride && s === block.dayStatuses[dateStr] && <span className="ml-auto text-[10px]" aria-hidden="true">●</span>}
+              {hasOverride && dayStatus !== 'off' && s === block.dayStatuses[dateStr] && <span className="ml-auto text-[10px]" aria-hidden="true">●</span>}
             </button>
           ))}
+          {onRemoveDay && dayStatus !== 'off' && (
+            <button type="button" className="tl-menu-item" onClick={() => { onRemoveDay(block.id, dateStr); onClose(); }}>
+              {t('Remove this day only')}
+            </button>
+          )}
           {hasOverride && (
             <button type="button" className="tl-menu-item text-xs text-ink-3" onClick={() => { onClearDayStatus(block.id, dateStr); onClose(); }}>
               {t('Back to the block’s status ({status})', { status: t(STATUS_LABELS[block.status]) })}

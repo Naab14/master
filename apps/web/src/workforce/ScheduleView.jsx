@@ -16,6 +16,7 @@ import { clearOverrideOps, overrideOps, resolveShift, teamOf } from './logic/sch
 import { computeCoverage, matchPeople } from './logic/coverage';
 import { eventsOn } from './logic/events';
 import { findPeople } from './logic/find';
+import { parseDayLink } from './logic/links';
 import CellSheet from './CellSheet';
 import DaySheet from './DaySheet';
 import LeaveSheet from './LeaveSheet';
@@ -34,12 +35,21 @@ export default function ScheduleView() {
   const [pref, setPref] = usePref('schedule', { view: 'people', anchor: today, cell: 44, density: 'comfortable', team: 'all', emp: 'all', skill: '', shifts: [], q: '', groupBy: 'team', staffOpen: !window.matchMedia?.('(max-width: 640px)').matches, collapsed: {}, scrollTop: 0 });
   const [sel, setSel] = useState(null);          // { personId, date }
   const [cellSheet, setCellSheet] = useState(null);
-  const [daySheet, setDaySheet] = useState(null);
+  // A link like #/schedule/day/<date>/<shift>/<line> (Dashboard gaps) opens that day.
+  const [link] = useState(() => parseDayLink(window.location.hash));
+  const [daySheet, setDaySheet] = useState(() => link?.date || null);
+  const [sheetFocus, setSheetFocus] = useState(() => (link ? { date: link.date, shiftId: link.shiftId, reqId: link.reqId } : null));
   const [swap, setSwap] = useState(null);
   const [leave, setLeave] = useState(false);
   const settings = settingsOf(wf);
   const absences = useAbsences();
   const canEdit = can('schedule.edit');
+
+  useEffect(() => {
+    if (!link) return;
+    setPref({ anchor: link.date });
+    window.history.replaceState(null, '', '#/schedule');
+  }, [link, setPref]);
 
   const shiftTypes = useMemo(() => list(wf.shiftTypes).sort((a, b) => (a.order || 0) - (b.order || 0)), [wf.shiftTypes]);
   const nDays = daysFor(pref.cell);
@@ -318,7 +328,7 @@ export default function ScheduleView() {
       )}
 
       {cellSheet && <CellSheet personId={cellSheet.personId} date={cellSheet.date} onClose={() => setCellSheet(null)} />}
-      {daySheet && <DaySheet date={daySheet} onClose={() => setDaySheet(null)} onDate={setDaySheet} />}
+      {daySheet && <DaySheet date={daySheet} focus={sheetFocus?.date === daySheet ? sheetFocus : null} onClose={() => { setDaySheet(null); setSheetFocus(null); }} onDate={setDaySheet} />}
       {leave && <LeaveSheet personId={sel?.personId} date={sel?.date} onClose={() => setLeave(false)} />}
       {swap && (
         <Confirm
