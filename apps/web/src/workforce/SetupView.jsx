@@ -82,7 +82,7 @@ export default function SetupView() {
         </Collapsible>
 
         <Collapsible id="processes" title={t('Processes and competencies')} defaultOpen={false}>
-          <h4 className="mb-1 text-xs font-semibold text-ink-3">{t('Processes (lines)')}</h4>
+          <h3 className="mb-1 text-xs font-semibold text-ink-3">{t('Processes (lines)')}</h3>
           <EntityTable col="processes" permission="settings.edit" addLabel={t('Add process')}
             make={id => ({ id, name: t('New process'), color: '#2F8A55' })}
             columns={[{ key: 'name', label: t('Name') }, { key: 'color', label: t('Colour'), type: 'color' },
@@ -93,10 +93,10 @@ export default function SetupView() {
                 set: (row, v) => { const trainee = { ...(row.trainee || {}) }; if (v) trainee[l.id] = v; else delete trainee[l.id]; return { ...row, trainee }; },
               }))]}
           />
-          <h4 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Competencies')}</h4>
+          <h3 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Competencies')}</h3>
           <EntityTable col="skills" permission="settings.edit" addLabel={t('Add competency')} make={id => ({ id, name: t('New competency'), processId: null })}
             columns={[{ key: 'name', label: t('Name') }, { key: 'processId', label: t('Belongs to process'), type: 'select', empty: t('None (e.g. a task)'), options: list(wf.processes).map(p => ({ value: p.id, label: p.name })) }]} />
-          <h4 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Competency levels')}</h4>
+          <h3 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Competency levels')}</h3>
           {!list(wf.levels).length && canSettings && <Button onClick={ensureDefaults}>{t('Use the standard levels and reasons')}</Button>}
           <EntityTable col="levels" permission="settings.edit" addLabel={t('Add level')} sort={(a, b) => a.rank - b.rank}
             make={id => ({ id, name: { en: 'New level', sv: 'Ny nivå' }, rank: levelsOf(wf).length + 1, counts: 'full', canSupervise: false })}
@@ -110,7 +110,7 @@ export default function SetupView() {
           <Field label={t('Trainees per supervisor')} className="mt-3">
             <Input type="number" min="1" className="w-24" disabled={!canSettings} value={settings.maxTraineesPerSupervisor} onChange={e => setSetting({ maxTraineesPerSupervisor: Math.max(1, Number(e.target.value) || 1) })} />
           </Field>
-          <h4 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Certificates')}</h4>
+          <h3 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Certificates')}</h3>
           <EntityTable col="certs" permission="settings.edit" addLabel={t('Add certificate')} make={id => ({ id, name: t('New certificate'), expires: true })}
             columns={[{ key: 'name', label: t('Name') }, { key: 'expires', label: t('Has an expiry date'), type: 'check' }]} />
           <p className="mt-2 text-xs text-ink-3">{t('An overview for planning. The official training and certification record stays in the company system.')}</p>
@@ -118,17 +118,17 @@ export default function SetupView() {
 
         <Collapsible id="requirements" title={t('Staffing requirements')}>
           <p className="mb-2 text-xs text-ink-3">{t('A process runs on a shift when it has a requirement there. Give each process its own shifts and days.')}</p>
-          <h4 className="mb-1 text-xs font-semibold text-ink-3">{t('Templates (e.g. normal and low season)')}</h4>
+          <h3 className="mb-1 text-xs font-semibold text-ink-3">{t('Templates (e.g. normal and low season)')}</h3>
           <EntityTable col="templates" permission="requirements.edit" addLabel={t('Add template')} make={id => ({ id, name: t('New template'), isDefault: !templates.length })}
             columns={[{ key: 'name', label: t('Name') }, { key: 'isDefault', label: t('Used when no period applies'), type: 'check' }]} />
-          <h4 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Periods that use another template')}</h4>
+          <h3 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Periods that use another template')}</h3>
           <EntityTable col="templateRanges" permission="requirements.edit" addLabel={t('Add period')} sort={(a, b) => a.from.localeCompare(b.from)}
             make={id => ({ id, templateId: templates[0]?.id, from: todayIn(), to: addDays(todayIn(), 13) })}
             empty={t('No periods: the default template applies all year.')}
             columns={[{ key: 'templateId', label: t('Template'), type: 'select', options: templates.map(x => ({ value: x.id, label: x.name })) },
               { key: 'from', label: t('From'), type: 'date', width: 150 }, { key: 'to', label: t('To'), type: 'date', width: 150 }]} />
           <div className="mb-1 mt-4 flex flex-wrap items-center gap-2">
-            <h4 className="text-xs font-semibold text-ink-3">{t('Requirements in')}</h4>
+            <h3 className="text-xs font-semibold text-ink-3">{t('Requirements in')}</h3>
             <Select value={templateId || ''} onChange={e => setTemplate(e.target.value)} aria-label={t('Template')}>
               {templates.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
             </Select>
@@ -316,7 +316,7 @@ function TeamPatterns() {
   };
   return (
     <div className="mt-4">
-      <h4 className="mb-1 text-xs font-semibold text-ink-3">{t('Which pattern each team follows')}</h4>
+      <h3 className="mb-1 text-xs font-semibold text-ink-3">{t('Which pattern each team follows')}</h3>
       <ul className="mb-3 text-sm">
         {rows.map(r => (
           <li key={r.team.id}>

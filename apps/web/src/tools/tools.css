@@ -67,6 +67,7 @@
 .tl-bar[data-met='true'] > div { background: var(--ok-solid); }
 
 /* Inline text that looks like a heading until you click into it */
+.tl-inline::placeholder { color: var(--ink-3); opacity: 1; }
 .tl-inline { background: transparent; border: 0; border-radius: var(--radius-control); outline: none; color: inherit; font: inherit; transition: background-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out); }
 .tl-inline:hover { background: var(--surface-soft); }
 .tl-inline:focus { background: var(--surface-panel); box-shadow: 0 0 0 2px var(--focus); }

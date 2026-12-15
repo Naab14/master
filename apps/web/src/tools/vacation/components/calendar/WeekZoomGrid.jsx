@@ -27,7 +27,7 @@ export default function WeekZoomGrid({
                 style={{ width: CELL_W, minWidth: CELL_W, height: isHoliday ? CELL_H + 12 : CELL_H, color: isHoliday ? 'var(--holiday-text)' : 'var(--text-secondary)', background: isHoliday ? 'var(--holiday-pattern)' : 'transparent', borderRight: '1px solid var(--border)', lineHeight: 1.1 }}
                 title={holidayTitle}>
                 <span>{t('w.{n}', { n: w })}</span>
-                {isHoliday && <span className="text-[9px] italic opacity-80 truncate w-full text-center" style={{ color: 'var(--holiday-text)' }}>{holidayAbbrevs[0]}</span>}
+                {isHoliday && <span className="text-[11px] italic truncate w-full text-center" style={{ color: 'var(--holiday-text)' }}>{holidayAbbrevs[0]}</span>}
               </div>
             );
           })}

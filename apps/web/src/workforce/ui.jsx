@@ -150,9 +150,11 @@ export function Collapsible({ id, title, children, defaultOpen = true, right }) 
   return (
     <section className="rounded-panel border border-line bg-panel">
       <div className="flex items-center gap-2 px-3 py-2">
-        <button type="button" className="ui-focus flex flex-1 items-center gap-2 text-left text-sm font-semibold" aria-expanded={pref.open} onClick={() => setPref({ open: !pref.open })}>
-          <span aria-hidden="true" className="wf-chevron" data-open={pref.open}>▸</span>{title}
-        </button>
+        <h2 className="m-0 flex flex-1 text-sm font-semibold [font-family:var(--font-ui)]">
+          <button type="button" className="ui-focus flex min-h-8 flex-1 items-center gap-2 text-left" aria-expanded={pref.open} onClick={() => setPref({ open: !pref.open })}>
+            <span aria-hidden="true" className="wf-chevron" data-open={pref.open}>▸</span>{title}
+          </button>
+        </h2>
         {right}
       </div>
       {/* Height animates open and shut; closed content is out of reach of

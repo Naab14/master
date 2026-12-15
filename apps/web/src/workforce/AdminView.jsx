@@ -98,7 +98,7 @@ export default function AdminView() {
               ))}</tbody>
             </table></div>
           )}
-          <h4 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Invite someone')}</h4>
+          <h3 className="mb-1 mt-4 text-xs font-semibold text-ink-3">{t('Invite someone')}</h3>
           <div className="flex flex-wrap items-end gap-2">
             <Field label={t('Google account (email)')}><Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
             <Field label={t('Name')}><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Field>

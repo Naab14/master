@@ -64,7 +64,7 @@
 .sch__head[data-today='true'] b { color: var(--focus); }
 .sch__head[data-monday='true'], .sch__cell[data-monday='true'] { border-left-color: var(--line-strong); }
 .sch__group { left: 0; z-index: 3; grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; font-size: var(--text-label); font-weight: 700; color: var(--ink-2); background: var(--surface-soft); border-bottom: 1px solid var(--line); }
-.sch__group > button { position: sticky; left: 10px; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.sch__group > button { position: sticky; left: 10px; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; height: 100%; }
 .sch__name { left: 0; z-index: 3; height: var(--row); display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: var(--text-body); white-space: nowrap; overflow: hidden; cursor: pointer; }
 .sch__name span.nm { overflow: hidden; text-overflow: ellipsis; }
 .sch__cell { height: var(--row); padding: 2px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); background-color: var(--surface-panel); position: relative; outline: none; user-select: none; -webkit-user-select: none; }
@@ -238,7 +238,7 @@
 /* Bottom tab bar on phones (the shell switches layout in App.jsx) */
 .shell-tabs { display: flex; flex-direction: row; align-items: stretch; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .shell-tabs::-webkit-scrollbar, .wf-toolbar::-webkit-scrollbar { display: none; }
-.shell-tab { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; height: 54px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 10px; font-weight: 600; opacity: .7; cursor: pointer; }
+.shell-tab { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; height: 54px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 11px; font-weight: 600; opacity: .8; cursor: pointer; }
 .shell-tab[aria-current='page'] { opacity: 1; box-shadow: inset 0 3px 0 var(--accent); background: var(--surface-soft); }
 .shell-tab > span:first-child { font-size: 18px; line-height: 1; }
 

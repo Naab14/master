@@ -17,7 +17,7 @@ export default function ThemeSwitcher({ compact = false }) {
       <button
         type="button"
         onClick={() => pick(next.id)}
-        className="ui-focus flex h-11 w-11 items-center justify-center rounded-control hover:bg-soft"
+        className="ui-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-control hover:bg-soft"
         aria-label={t('Theme: {name}. Switch to {next}', { name: THEMES[i].label, next: next.label })}
         title={t('Theme: {name}', { name: THEMES[i].label })}
       >

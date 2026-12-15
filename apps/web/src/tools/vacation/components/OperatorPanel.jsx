@@ -102,7 +102,7 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
                 onClick={() => setEditId(open ? null : op.id)}
                 onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) setEditId(open ? null : op.id); }}>
                 <span className="flex-1 truncate font-medium">{op.name}</span>
-                {people && !linked && <span className="text-[10px] font-semibold text-ink-3" title={t('Not linked to a profile in People')}>{op.placeholder ? t('placeholder') : t('unlinked')}</span>}
+                {people && !linked && <span className="text-[11px] font-semibold text-ink-3" title={t('Not linked to a profile in People')}>{op.placeholder ? t('placeholder') : t('unlinked')}</span>}
                 <Pill>{op.shift}</Pill>
               </div>
 
