@@ -132,7 +132,7 @@ export default function DayZoomGrid({
                   // Shared leave knows its exact dates: a day without an
                   // entry (day off, holiday) isn't drawn as leave, and two
                   // requests in one week each keep their own days.
-                  const block = inWeek.find(b => (b.dates ? b.dates.includes(c.dateStr) : true)) || null;
+                  const block = inWeek.find(b => (b.dates ? b.dates.includes(c.dateStr) : b.dayStatuses?.[c.dateStr] !== 'off')) || null;
                   const weekBlock = block || inWeek[0] || null;
                   const isHoliday = !!holidaysByDate[c.dateStr];
                   const isWeekend = c.dayIndex >= 5;
@@ -179,7 +179,7 @@ export default function DayZoomGrid({
 
                   return (
                     <div key={idx}
-                      className={`tl-daycell flex items-center justify-center text-[9px] relative ${bgClass}`}
+                      className={`tl-daycell flex items-center justify-center text-[9px] relative ${bgClass}`} data-op={op.id} data-date={c.dateStr}
                       title={holidayTitle}
                       style={{ width: DAY_COL_W, minWidth: DAY_COL_W, height: CELL_H, borderRight, ...cellStyle }}
                       onClick={e => handleDayClick(e, op, weekBlock, c.dateStr, c.week)}>

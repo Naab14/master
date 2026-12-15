@@ -260,3 +260,9 @@
   /* The pinned strip replaces the bottom coverage rows, which took a fifth of the screen. */
   .sch__cov, .sch__cov-name { display: none; }
 }
+
+/* Qualification gaps on the Dashboard link to that day, shift and line. */
+.wf-gap { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 2px; transition: text-decoration-color 120ms ease; }
+.wf-gap:hover, .wf-gap:focus-visible { text-decoration-color: currentColor; }
+.wf-dayline[data-focus] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+@media (prefers-reduced-motion: reduce) { .wf-gap { transition: none; } }

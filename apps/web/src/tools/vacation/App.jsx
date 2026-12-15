@@ -21,7 +21,7 @@ import { Confirm } from '../../workforce/ui';
 import { resolveShift } from '../../workforce/logic/schedule';
 import { reasonsOf } from '../../workforce/logic/model';
 import { useLeaveEntries } from '../../workforce/derive';
-import { addLeaveOps, blockPart, blocksFromEntries, dayStatusOps, deleteLeaveOps, leaveGroups, migrateBlocks, noteOps, resizeLeaveOps, statusOps } from '../../workforce/logic/leave';
+import { addLeaveOps, blockPart, blocksFromEntries, dayStatusOps, deleteLeaveOps, leaveGroups, migrateBlocks, noteOps, removeDayOps, resizeLeaveOps, statusOps } from '../../workforce/logic/leave';
 import '../tools.css';
 
 import TopBar from './components/TopBar';
@@ -252,6 +252,12 @@ export default function App() {
       },
       clearDay: (id, date) => { const g = blockPart(groups, id); const b = blockOf(id); if (g && b) leaveCommit(dayStatusOps(g, date, b.status) || []); },
       note: (id, note) => { const g = blockPart(groups, id); if (g) leaveCommit(noteOps(g, note)); },
+      removeDay: (id, date) => {
+        const g = blockPart(groups, live(id)); if (!g) return;
+        const ops = removeDayOps(g, date);
+        if (ops === null) flash(t('No leave saved on this day: it isn’t a working day'));
+        else leaveCommit(ops);
+      },
     };
   }, [shared, sharedBlocks, groups, operators, planYear, vacReason, isWorkDay, leaveCommit, flash, t, movedTo]);
 
@@ -290,6 +296,8 @@ export default function App() {
           : b
       ),
     })), [setFn]);
+  // One day out of a week block (requirement 5): the other days stay as they are.
+  const removeBlockDay = useCallback((id, dateStr) => setBlockDayStatus(id, dateStr, 'off'), [setBlockDayStatus]);
   const clearBlockDayStatus = useCallback((id, dateStr) =>
     setFn(s => ({
       ...s,
@@ -328,6 +336,11 @@ export default function App() {
     const op = { id: uid(), name, shift, active: true, certifications: [] };
     setFn(s => ({ ...s, operators: [...s.operators, op] }));
     flash(t('{name} added', { name }));
+  }, [setFn, flash, t]);
+  const removeOperators = useCallback(ids => {
+    const gone = new Set(ids);
+    setFn(s => ({ ...s, operators: s.operators.filter(o => !gone.has(o.id)), vacationBlocks: s.vacationBlocks.filter(b => !gone.has(b.operatorId)) }));
+    flash(t('{n} placeholders removed', { n: gone.size }));
   }, [setFn, flash, t]);
   const removeOperator = useCallback(id => {
     setFn(s => ({
@@ -428,7 +441,7 @@ export default function App() {
           operators={operators} onUpdateOperator={updateOp}
           showMgmt={showOperatorMgmt}
           onToggleMgmt={() => setShowOperatorMgmt(p => !p)}
-          onAddOperator={addOperator} onRemoveOperator={removeOperator}
+          onAddOperator={addOperator} onRemoveOperator={removeOperator} onRemoveOperators={removeOperators}
           people={people} onLinkOperator={linkOp}
           onDownloadTemplate={downloadCSVTemplate}
           collapsed={sidebarCollapsed}
@@ -444,6 +457,7 @@ export default function App() {
           onAddBlock={sharedEdit?.add || addBlock} onUpdateBlock={sharedEdit?.update || updateBlock}
           onDeleteBlock={sharedEdit?.remove || deleteBlock} onSetBlockStatus={sharedEdit?.status || setBlockStatus}
           onSetBlockDayStatus={sharedEdit?.dayStatus || setBlockDayStatus} onClearBlockDayStatus={sharedEdit?.clearDay || clearBlockDayStatus}
+          onRemoveBlockDay={sharedEdit?.removeDay || removeBlockDay}
           onSetBlockNote={sharedEdit?.note || setBlockNote}
           setStartWeek={setStartWeek}
           showDemand={showDemand}

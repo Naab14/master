@@ -1,7 +1,7 @@
 /* One date in detail: each shift's hours, what must be covered, what is
  * possible, competing demands and who is away. Says "possible", never
  * "assigned": positions are decided at the whiteboard. */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Button, Pill } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
@@ -17,7 +17,7 @@ import { noteText, reqLabel } from './labels';
 
 const clock = min => `${String(Math.floor((min % 1440) / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
-export default function DaySheet({ date, onClose, onDate }) {
+export default function DaySheet({ date, focus, onClose, onDate }) {
   const { t, fmt } = useI18n();
   const { wf, idx, can, commit } = useWorkforce();
   const absences = useAbsences();
@@ -28,6 +28,13 @@ export default function DaySheet({ date, onClose, onDate }) {
   const name = id => displayName(wf.people[id], settings.nicknameIn.coverage);
   const names = ids => ids.map(name).join(', ');
   const canAdjust = can('requirements.edit');
+  const focusId = focus ? `day-${focus.shiftId}${focus.reqId ? `-${focus.reqId}` : ''}` : null;
+  // Opened from a link to one shift and line: bring that line into view.
+  useEffect(() => {
+    if (!focusId) return;
+    const el = document.getElementById(focusId);
+    el?.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [focusId]);
 
   const adjust = (r, delta, wholeWeek) => {
     const dates = wholeWeek ? dateRange(startOfWeek(date), addDays(startOfWeek(date), 6)) : [date];
@@ -54,7 +61,7 @@ export default function DaySheet({ date, onClose, onDate }) {
         {cov.filter(x => x.c.scheduled.length || x.c.results.length).map(({ st, c }) => {
           const times = shiftTimes(wf, { shiftTypeId: st.id }, date);
           return (
-            <section key={st.id} className="rounded-panel border border-line">
+            <section key={st.id} id={`day-${st.id}`} className="rounded-panel border border-line">
               <header className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
                 <span className="cal__dot" style={{ background: st.color }} />
                 <strong className="text-sm">{st.name}</strong>
@@ -75,7 +82,7 @@ export default function DaySheet({ date, onClose, onDate }) {
                 {c.results.length === 0 && <p className="text-sm text-ink-3">{t('No requirements: this shift is not running for any process.')}</p>}
                 <ul className="flex flex-col gap-2">
                   {c.results.map(r => (
-                    <li key={r.req.id} className="rounded-control border border-line px-3 py-2">
+                    <li key={r.req.id} id={`day-${st.id}-${r.req.id}`} data-focus={focusId === `day-${st.id}-${r.req.id}` || undefined} className="wf-dayline rounded-control border border-line px-3 py-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <strong className="text-sm">{reqLabel(wf, r.req)}</strong>
                         <span className="text-xs text-ink-3">

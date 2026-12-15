@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addLeaveOps, blockPart, leaveStatusFor, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, resizeLeaveOps, statusOps, noteOps } from './leave';
+import { addLeaveOps, blockPart, leaveStatusFor, blocksFromEntries, deleteLeaveOps, dayStatusOps, leaveGroups, migrateBlocks, removeDayOps, resizeLeaveOps, statusOps, noteOps } from './leave';
 import { weekday, isoWeek as isoWeekOf } from './time';
 import { statusInWeek } from '../../tools/vacation/coverage';
 
@@ -130,5 +130,22 @@ describe('one leave record', () => {
     const [b] = blocksFromEntries(gap, operators);
     expect(statusInWeek(b, 2)).toBe('approved');
     expect(statusInWeek(b, 3)).toBe('none');
+  });
+
+  it('remove one day: only that date goes, the rest of the request stays', () => {
+    const e = apply([], addLeaveOps({ leaveId: 'lv5', personId: 'p1', year: 2027, startWeek: 2, endWeek: 2, status: 'approved' }, isWorkDay));
+    const before = e.map(x => x.date).sort();
+    const ops = removeDayOps(leaveGroups(e).get('lv5'), before[1]);
+    expect(ops).toHaveLength(1);
+    const after = apply(e, ops);
+    expect(after.map(x => x.date).sort()).toEqual(before.filter(d => d !== before[1]));
+    expect(after.every(x => x.leaveId === 'lv5' && x.leaveStatus === 'approved')).toBe(true);
+    expect(removeDayOps(leaveGroups(after).get('lv5'), before[1])).toBeNull();
+  });
+
+  it('migration skips a day removed from a week block', () => {
+    const blocks = [{ id: 'b9', operatorId: 'op1', startWeek: 30, endWeek: 30, status: 'approved', dayStatuses: { '2026-07-21': 'off' } }];
+    const e = apply([], migrateBlocks(blocks, operators, { reasonId: 'vac' }, isWorkDay).ops);
+    expect(e.map(x => x.date)).toEqual(['2026-07-20', '2026-07-22', '2026-07-23']);
   });
 });

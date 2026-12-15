@@ -4,13 +4,18 @@ import { useI18n } from '../../../i18n';
 import { Button, Checkbox, Pill } from '../../../ui';
 import { Confirm, Field, Input, Select } from '../../../workforce/ui';
 
-export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, onToggleMgmt, onAddOperator, onRemoveOperator, onDownloadTemplate, collapsed, onToggleCollapse, people = null, onLinkOperator }) {
+export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, onToggleMgmt, onAddOperator, onRemoveOperator, onRemoveOperators, onDownloadTemplate, collapsed, onToggleCollapse, people = null, onLinkOperator }) {
   const { t } = useI18n();
   const [editId, setEditId] = useState(null);
   const [newName, setNewName] = useState('');
   const [newShift, setNewShift] = useState('S1');
   const [search, setSearch] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(null);
+  const [confirmPlaceholders, setConfirmPlaceholders] = useState(false);
+  // Placeholders (requirement 6): rows with no People profile behind them.
+  // Only known once the profiles are loaded, so a real person is never one.
+  const isLinked = op => !!(op.personId && people?.some(p => p.id === op.personId));
+  const placeholders = people ? operators.filter(op => !isLinked(op)) : [];
 
   const handleAdd = () => {
     if (!newName.trim()) return;
@@ -56,6 +61,9 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
             <Button variant="primary" onClick={handleAdd}>{t('Add')}</Button>
           </div>
           <Button onClick={onDownloadTemplate} className="text-xs">↓ {t('Download a CSV template')}</Button>
+          {onRemoveOperators && placeholders.length > 0 && (
+            <Button variant="danger" onClick={() => setConfirmPlaceholders(true)}>{t('Remove placeholders ({n})', { n: placeholders.length })}</Button>
+          )}
           <Button onClick={onToggleMgmt}>{t('Done')}</Button>
         </div>
       )}
@@ -83,7 +91,7 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
         )}
         {filteredOperators.map(op => {
           const open = editId === op.id;
-          const linked = !!(op.personId && people?.some(p => p.id === op.personId));
+          const linked = isLinked(op);
           return (
             <div key={op.id} className={`rounded-control ${open ? 'bg-panel shadow-panel' : ''}`}>
               <div className="tl-oprow flex cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm"
@@ -92,7 +100,7 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
                 onClick={() => setEditId(open ? null : op.id)}
                 onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) setEditId(open ? null : op.id); }}>
                 <span className="flex-1 truncate font-medium">{op.name}</span>
-                {people && !op.personId && <span className="text-[10px] font-semibold text-ink-3" title={t('Not linked to a profile in People')}>{t('unlinked')}</span>}
+                {people && !linked && <span className="text-[10px] font-semibold text-ink-3" title={t('Not linked to a profile in People')}>{t('unlinked')}</span>}
                 <Pill>{op.shift}</Pill>
               </div>
 
@@ -146,6 +154,12 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
         })}
       </div>
 
+      {confirmPlaceholders && (
+        <Confirm danger title={t('Remove {n} placeholders?', { n: placeholders.length })} confirmLabel={t('Remove')}
+          body={t('These rows have no profile in People, so none is a real person: {names}. They and their vacation blocks leave the plan and coverage. You can undo this.', { names: placeholders.map(o => o.name).join(', ') })}
+          onConfirm={() => { onRemoveOperators(placeholders.map(o => o.id)); setConfirmPlaceholders(false); }}
+          onCancel={() => setConfirmPlaceholders(false)} />
+      )}
       {confirmRemove && (
         <Confirm danger title={t('Remove operator?')} confirmLabel={t('Remove')}
           body={t('{name} and their vacation blocks are removed. You can undo this.', { name: confirmRemove.name })}
