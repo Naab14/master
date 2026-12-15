@@ -15,7 +15,9 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
   // Placeholders (requirement 6): rows with no People profile behind them.
   // Only known once the profiles are loaded, so a real person is never one.
   const isLinked = op => !!(op.personId && people?.some(p => p.id === op.personId));
-  const placeholders = people ? operators.filter(op => !isLinked(op)) : [];
+  // Only rows someone marked as a placeholder, and still without a profile:
+  // an unlinked row alone may be a real person who isn't linked yet.
+  const placeholders = people ? operators.filter(op => op.placeholder && !isLinked(op)) : [];
 
   const handleAdd = () => {
     if (!newName.trim()) return;
@@ -100,7 +102,7 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
                 onClick={() => setEditId(open ? null : op.id)}
                 onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) setEditId(open ? null : op.id); }}>
                 <span className="flex-1 truncate font-medium">{op.name}</span>
-                {people && !linked && <span className="text-[10px] font-semibold text-ink-3" title={t('Not linked to a profile in People')}>{t('unlinked')}</span>}
+                {people && !linked && <span className="text-[10px] font-semibold text-ink-3" title={t('Not linked to a profile in People')}>{op.placeholder ? t('placeholder') : t('unlinked')}</span>}
                 <Pill>{op.shift}</Pill>
               </div>
 
@@ -144,6 +146,9 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
                       ))}
                     </div>
                   </div>
+                  {people && !linked && (
+                    <Checkbox checked={!!op.placeholder} onChange={e => onUpdateOperator(op.id, { placeholder: e.target.checked })}>{t('Placeholder, not a real person')}</Checkbox>
+                  )}
                   {showMgmt && !linked && (
                     <Button variant="danger" onClick={() => setConfirmRemove(op)}>{t('Remove operator')}</Button>
                   )}
@@ -156,7 +161,7 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
 
       {confirmPlaceholders && (
         <Confirm danger title={t('Remove {n} placeholders?', { n: placeholders.length })} confirmLabel={t('Remove')}
-          body={t('These rows have no profile in People, so none is a real person: {names}. They and their vacation blocks leave the plan and coverage. You can undo this.', { names: placeholders.map(o => o.name).join(', ') })}
+          body={t('These rows are marked as placeholders and have no profile in People: {names}. They and their vacation blocks leave the plan and coverage. You can undo this.', { names: placeholders.map(o => o.name).join(', ') })}
           onConfirm={() => { onRemoveOperators(placeholders.map(o => o.id)); setConfirmPlaceholders(false); }}
           onCancel={() => setConfirmPlaceholders(false)} />
       )}
