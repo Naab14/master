@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getCoverage, getAllCoverageForWeek } from '../coverage';
+import { getCoverage, getAllCoverageForWeek, statusInWeek } from '../coverage';
 import { PROCESSES, buildDefaultDemand } from '../data';
 
 const makeOp = (id, shift = 'S1', active = true, certifications = []) =>
@@ -111,5 +111,28 @@ describe('getAllCoverageForWeek — multi-cert assignment', () => {
       expect(result[proc]).toBeDefined();
       expect(result[proc].required).toBe(2);
     }
+  });
+});
+
+describe('removed days', () => {
+  // Week 16 of 2026 is 13–19 April.
+  const off = d => Object.fromEntries(d.map(x => [x, 'off']));
+  it('a week block with every weekday removed is not leave that week', () => {
+    const b = { id: 'b', operatorId: 'o', startWeek: 16, endWeek: 17, status: 'approved', year: 2026,
+      dayStatuses: off(['2026-04-13', '2026-04-14', '2026-04-15', '2026-04-16', '2026-04-17']) };
+    expect(statusInWeek(b, 16)).toBe('none');
+    expect(statusInWeek(b, 17)).toBe('approved');
+    const ops = [makeOp('o', 'S1', true, ['Avsyning'])];
+    expect(getAllCoverageForWeek(ops, [b], defaultDemand, 16, 'combined', null, emptyHolidays).Avsyning.covered).toBe(1);
+    expect(getAllCoverageForWeek(ops, [b], defaultDemand, 17, 'combined', null, emptyHolidays).Avsyning.covered).toBe(0);
+  });
+  it('one removed day leaves the week as leave', () => {
+    const b = { id: 'b', operatorId: 'o', startWeek: 16, endWeek: 16, status: 'approved', year: 2026, dayStatuses: off(['2026-04-14']) };
+    expect(statusInWeek(b, 16)).toBe('approved');
+  });
+  it('dated blocks look at their own dates', () => {
+    const b = { id: 'b', operatorId: 'o', startWeek: 16, endWeek: 16, status: 'approved', year: 2026,
+      dates: ['2026-04-14', '2026-04-15'], dayStatuses: off(['2026-04-14', '2026-04-15']) };
+    expect(statusInWeek(b, 16)).toBe('none');
   });
 });
