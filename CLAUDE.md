@@ -56,6 +56,9 @@ Rules so threads don't collide:
   merge or push to `main` without the owner's instruction, and don't
   force-push.
 - Check open PRs first so you don't edit the same files as another thread.
+- Before you resolve a thread that changed code or docs, offer the owner a
+  `/retro` in one line (they type it; it's manual-only). Apply a
+  recommendation only after the owner picks it (decided 2026-12-15).
 - When a thread changes something every thread should know (architecture,
   conventions, deploy setup), update this file in the same PR.
 
