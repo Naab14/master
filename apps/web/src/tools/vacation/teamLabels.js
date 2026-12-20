@@ -29,8 +29,12 @@ export function teamLabels(operators, teamNameOf, t) {
     const list = names[g].sort((a, b) => a.localeCompare(b));
     const base = t('Group {n}', { n: i + 1 });
     short[g] = base;
-    // One or two teams name the group; more than that would crowd the heading.
-    group[g] = !list.length ? base : list.length <= 2 ? list.join(' + ') : t('{group} · {n} teams', { group: base, n: list.length });
+    // The group number always stays, so two groups never read the same (the
+    // same team can have people in both). One or two teams are named; more
+    // than that would crowd the heading.
+    group[g] = !list.length ? base
+      : list.length <= 2 ? t('{group} · {teams}', { group: base, teams: list.join(' + ') })
+      : t('{group} · {n} teams', { group: base, n: list.length });
   });
   return { teamOf, group, short };
 }
