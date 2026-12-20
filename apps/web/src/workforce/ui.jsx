@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Button } from '../ui';
 import { useI18n } from '../i18n';
 import { initials } from './logic/model';
+import { avatarById } from './logic/avatars';
 import { reducedMotion } from './motion';
 
 /* Close with an exit animation: mark the element as closing, then tell the
@@ -98,9 +99,15 @@ export function Confirm({ title, body, confirmLabel, onConfirm, onCancel, danger
   );
 }
 
+export function AvatarGlyph({ shape, size }) {
+  return <svg viewBox="0 0 24 24" width={size * 0.62} height={size * 0.62} fill="currentColor" aria-hidden="true"><path d={shape.path} /></svg>;
+}
+
 export function Avatar({ person, size = 28 }) {
   const style = { width: size, height: size, fontSize: size * 0.4, background: person?.color || 'var(--surface-soft)' };
   if (person?.avatar) return <img src={person.avatar} alt="" className="wf-avatar" style={style} />;
+  const set = avatarById(person?.avatarSet);
+  if (set) return <span className="wf-avatar" style={{ ...style, background: set.bg }} aria-hidden="true"><AvatarGlyph shape={set} size={size} /></span>;
   return <span className="wf-avatar" style={style} aria-hidden="true">{initials(person?.name)}</span>;
 }
 

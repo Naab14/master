@@ -70,6 +70,13 @@ export default function AdminView() {
             ? t('Sign-in is not switched on for this server, so everyone who can reach it is treated as admin. Set ADMIN_EMAIL on the server to turn Google sign-in on.')
             : t('Admin account: {emails}. It is set in the server configuration, not here, so nobody can make themselves admin.', { emails: admin.adminEmails.join(', ') || '—' })}
         </p>
+        {admin.adminEmails.map(email => (
+          <div key={email} className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-2">{t('Profile in People for {email}', { email })}:</span>
+            <ProfileSelect value={admin.adminProfiles?.[email] || null} onChange={personId => call('PUT', '/api/admin/profile', { email, personId })} label={t('Profile for {email}', { email })} />
+          </div>
+        ))}
+        <p className="text-xs text-ink-3">{t('Link each account to its profile in People. Without a link, someone can sign in but can’t be found in People, Schedule or the Boards picker.')}</p>
 
         {requests.length > 0 && (
           <Collapsible id="adm-req" title={`${t('Waiting for approval')} · ${requests.length}`}>
@@ -87,12 +94,13 @@ export default function AdminView() {
           {users.length === 0 && <p className="mb-2 text-sm text-ink-3">{t('Nobody is invited yet. Only the admin account can sign in.')}</p>}
           {users.length > 0 && (
             <div className="overflow-x-auto"><table className="wf-table">
-              <thead><tr><th>{t('Google account')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Teams')}</th><th /></tr></thead>
+              <thead><tr><th>{t('Google account')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Teams')}</th><th>{t('Profile in People')}</th><th /></tr></thead>
               <tbody>{users.map(u => (
                 <tr key={u.email}>
                   <td>{u.email}</td><td>{u.name}</td>
                   <td><Select value={u.role} onChange={e => call('POST', '/api/admin/users', { ...u, role: e.target.value })} aria-label={t('Role')}>{editableRoles.map(r => <option key={r} value={r}>{roleLabel[r]}</option>)}</Select></td>
-                  <td>{u.teams?.length ? u.teams.map(id => wf.teams[id]?.name || id).join(', ') : t('All teams')}{u.role === 'operator' && <span className="block text-xs text-ink-3">{wf.people[u.personId]?.name || t('not linked to a profile')}</span>}</td>
+                  <td>{u.teams?.length ? u.teams.map(id => wf.teams[id]?.name || id).join(', ') : t('All teams')}</td>
+                  <td><ProfileSelect value={u.personId} onChange={personId => call('POST', '/api/admin/users', { ...u, personId })} label={t('Profile for {email}', { email: u.email })} /></td>
                   <td><Button variant="ghost" onClick={() => setRemoving(u)}>{t('Remove access')}</Button></td>
                 </tr>
               ))}</tbody>
@@ -103,7 +111,7 @@ export default function AdminView() {
             <Field label={t('Google account (email)')}><Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
             <Field label={t('Name')}><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Field>
             <Field label={t('Role')}><Select value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>{editableRoles.map(r => <option key={r} value={r}>{roleLabel[r]}</option>)}</Select></Field>
-            {form.role === 'operator' && <Field label={t('Their profile')}><Select value={form.personId} onChange={e => setForm({ ...form, personId: e.target.value })}><option value="">{t('Choose…')}</option>{list(wf.people).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
+            <Field label={form.role === 'operator' ? t('Their profile') : t('Their profile (so they can be found)')}><ProfileSelect value={form.personId} onChange={personId => setForm({ ...form, personId: personId || '' })} label={t('Their profile')} /></Field>
             <Button variant="primary" disabled={!form.email.includes('@')} onClick={() => invite()}>{t('Give access')}</Button>
           </div>
           {form.role === 'teamlead' && list(wf.teams).length > 0 && (
@@ -144,5 +152,18 @@ export default function AdminView() {
       {removing && <Confirm danger title={t('Remove access?')} body={t('{email} can no longer sign in.', { email: removing.email })} confirmLabel={t('Remove access')} onCancel={() => setRemoving(null)}
         onConfirm={async () => { await call('DELETE', `/api/admin/users/${encodeURIComponent(removing.email)}`); setRemoving(null); }} />}
     </div>
+  );
+}
+
+/** Pick the People profile an account belongs to; empty means not linked. */
+function ProfileSelect({ value, onChange, label }) {
+  const { t, fmt } = useI18n();
+  const { wf } = useWorkforce();
+  const people = list(wf.people).sort((a, b) => a.name.localeCompare(b.name, fmt.locale));
+  return (
+    <Select value={value || ''} onChange={e => onChange(e.target.value || null)} aria-label={label}>
+      <option value="">{t('Not linked')}</option>
+      {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+    </Select>
   );
 }

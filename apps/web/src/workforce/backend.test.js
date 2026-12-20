@@ -105,6 +105,23 @@ describe('server permissions', () => {
     expect(access.can({ role: 'viewer' }, s.admin, 'schedule.edit')).toBe(false);
   });
 
+  it('links any signed-in account to a People profile, the admin account included', () => {
+    const s = fresh();
+    const boss = as('boss@example.com');
+    call(s, boss, 'POST', '/api/admin/users', { email: 'mgr@example.com', role: 'manager', personId: 'p9' });
+    expect(call(s, as('mgr@example.com'), 'GET', '/api/me').body).toMatchObject({ role: 'manager', personId: 'p9' });
+    // A linked manager still sees everyone (only operators are narrowed).
+    call(s, boss, 'POST', '/api/workforce/ops', { ops: [{ op: 'put', col: 'people', id: 'p1', value: { id: 'p1', name: 'Test Person' } }] });
+    expect(Object.keys(call(s, as('mgr@example.com'), 'GET', '/api/workforce/state').body.people)).toContain('p1');
+    // The admin links their own account; nobody else can, and it never grants admin.
+    expect(call(s, as('mgr@example.com'), 'PUT', '/api/admin/profile', { email: 'boss@example.com', personId: 'p1' }).status).toBe(403);
+    expect(call(s, boss, 'PUT', '/api/admin/profile', { email: 'mgr@example.com', personId: 'p1' }).status).toBe(400);
+    expect(call(s, boss, 'PUT', '/api/admin/profile', { email: 'boss@example.com', personId: 'p1' }).status).toBe(200);
+    expect(call(s, boss, 'GET', '/api/me').body).toMatchObject({ role: 'admin', personId: 'p1' });
+    call(s, boss, 'PUT', '/api/admin/profile', { email: 'boss@example.com', personId: null });
+    expect(call(s, boss, 'GET', '/api/me').body.personId).toBeNull();
+  });
+
   it('keeps sketch boards private to their owner, with no admin bypass', () => {
     const s = fresh();
     const boss = as('boss@example.com');

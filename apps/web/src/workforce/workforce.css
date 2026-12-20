@@ -266,3 +266,11 @@
 .wf-gap:hover, .wf-gap:focus-visible { text-decoration-color: currentColor; }
 .wf-dayline[data-focus] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
 @media (prefers-reduced-motion: reduce) { .wf-gap { transition: none; } }
+
+/* Built-in avatar picker (People profile) */
+.wf-avatar-pick { border-radius: 50%; padding: 2px; border: 2px solid transparent; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.wf-avatar-pick[aria-pressed='true'] { border-color: var(--focus); }
+
+/* Attendance day register: the selected person stays visible after a mouse save too */
+.wf-attrow:focus { background: var(--surface-soft); outline: none; }
+.wf-attrow:focus-visible { box-shadow: inset 3px 0 0 var(--focus); }

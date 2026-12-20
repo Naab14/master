@@ -5,6 +5,11 @@ import { Confirm } from '../../workforce/ui';
 import { usePopover } from './popover-context';
 import { statusColumn, textOn } from './util';
 import Avatar from './Avatar';
+import { Avatar as WfAvatar } from '../../workforce/ui';
+import { useWorkforce } from '../../workforce/store-context';
+import { pickablePeople } from '../../workforce/logic/find';
+import { teamOf } from '../../workforce/logic/schedule';
+import { todayIn } from '../../workforce/logic/time';
 
 const filteredItems = (group, search) =>
   search ? group.items.filter(i => i.name.toLowerCase().includes(search.toLowerCase())) : group.items;
@@ -316,21 +321,38 @@ function Cell({ board, item, col, setItem }) {
 
 function PersonPicker({ value, members, onPick }) {
   const { t } = useI18n();
+  const { wf, idx, me } = useWorkforce();
   const [name, setName] = useState(value);
+  const q = name === value ? '' : name;
+  // Profiles from People that this user may see (a team lead: own teams),
+  // then any older free-text board members that aren't a profile name.
+  const people = pickablePeople(wf, { me, teamOf: id => teamOf(idx, id, todayIn()), date: todayIn(), q });
+  const names = new Set(Object.values(wf.people || {}).map(p => p.name));
+  const lower = q.trim().toLowerCase();
+  const others = members.filter(m => !names.has(m) && (!lower || m.toLowerCase().includes(lower)));
   return (
     <>
       <input
-        autoFocus value={name} placeholder={t('Type a name…')} aria-label={t('Name')}
+        autoFocus value={name} placeholder={t('Search people or type a name…')} aria-label={t('Name')}
         className="ui-input"
         onChange={e => setName(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') onPick(name.trim()); }}
+        onKeyDown={e => { if (e.key === 'Enter') onPick((people.length === 1 && q ? people[0].name : name).trim()); }}
       />
-      {members.map(m => (
+      {people.length > 0 && <p className="tl-menu-label">{t('People')}</p>}
+      {people.slice(0, 30).map(p => (
+        <button key={p.id} type="button" className="tl-menu-item" aria-current={p.name === value || undefined}
+          onClick={() => onPick(p.name)}>
+          <WfAvatar person={p} size={20} />{p.name}{p.id === me?.personId ? <span className="text-xs text-ink-3"> · {t('you')}</span> : null}
+        </button>
+      ))}
+      {others.length > 0 && <p className="tl-menu-label">{t('Other names on boards')}</p>}
+      {others.map(m => (
         <button key={m} type="button" className="tl-menu-item" aria-current={m === value || undefined}
           onClick={() => onPick(m)}>
           <Avatar name={m} size={20} />{m}
         </button>
       ))}
+      {q && !people.length && !others.length && <p className="tl-menu-label">{t('No match. Press Enter to use “{name}”.', { name: q.trim() })}</p>}
       {value && (
         <button type="button" className="tl-menu-item" onClick={() => onPick('')}>
           {t('Unassign')}

@@ -362,7 +362,7 @@ function route(method, pathname, body, s, ctx = {}) {
   if (parts[1] === 'admin') {
     if (user.role !== 'admin') return out(403, { error: 'admin only' });
     const changedAdmin = (b) => { dirty.add('admin'); return out(200, b); };
-    const publicAdmin = () => ({ users: admin.users, requests: admin.requests, permissions: admin.permissions, settings: admin.settings, roles: access.ROLES, defaults: access.PERMISSIONS, adminEmails: env.adminEmails });
+    const publicAdmin = () => ({ users: admin.users, requests: admin.requests, permissions: admin.permissions, settings: admin.settings, adminProfiles: admin.adminProfiles || {}, roles: access.ROLES, defaults: access.PERMISSIONS, adminEmails: env.adminEmails });
     if (method === 'GET' && pathname === '/api/admin/state') return out(200, publicAdmin());
     if (method === 'POST' && pathname === '/api/admin/users') {
       const email = String(body.email || '').trim().toLowerCase();
@@ -375,6 +375,17 @@ function route(method, pathname, body, s, ctx = {}) {
         invitedBy: admin.users[email]?.invitedBy || user.email || user.name, invitedAt: admin.users[email]?.invitedAt || now,
       };
       delete admin.requests[email];
+      return changedAdmin(publicAdmin());
+    }
+    // Link an admin account (set in the server configuration) to a People
+    // profile, so the admin is findable like everyone else. Only the link is
+    // stored here; the admin role itself can't be granted through the API.
+    if (method === 'PUT' && pathname === '/api/admin/profile') {
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!env.adminEmails.includes(email)) return out(400, { error: 'not an admin account' });
+      admin.adminProfiles = { ...(admin.adminProfiles || {}) };
+      if (typeof body.personId === 'string' && body.personId) admin.adminProfiles[email] = body.personId;
+      else delete admin.adminProfiles[email];
       return changedAdmin(publicAdmin());
     }
     if (method === 'DELETE' && parts[2] === 'users' && parts[3]) {
