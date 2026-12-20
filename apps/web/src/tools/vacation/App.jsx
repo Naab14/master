@@ -18,7 +18,9 @@ import { syncOperatorsWithPeople, linkOperator } from './sharedPeople';
 import { useI18n } from '../../i18n';
 import { useToast } from '../../ui';
 import { Confirm } from '../../workforce/ui';
-import { resolveShift } from '../../workforce/logic/schedule';
+import { resolveShift, teamOf } from '../../workforce/logic/schedule';
+import { todayIn } from '../../workforce/logic/time';
+import { teamLabels } from './teamLabels';
 import { reasonsOf } from '../../workforce/logic/model';
 import { useLeaveEntries } from '../../workforce/derive';
 import { addLeaveOps, blockPart, blocksFromEntries, dayStatusOps, deleteLeaveOps, leaveGroups, migrateBlocks, noteOps, removeDayOps, resizeLeaveOps, statusOps } from '../../workforce/logic/leave';
@@ -181,6 +183,11 @@ export default function App() {
   /* ── Shared leave (dated entries) ───────────────────────────────────────── */
   const planWf = planning?.wf;
   const planIdx = planning?.idx;
+  // Requirement 10: planning team names instead of S1/S2 (labels only).
+  const labels = useMemo(() => {
+    const today = todayIn();
+    return teamLabels(operators, pid => (planWf?.people?.[pid] && planIdx ? planWf.teams?.[teamOf(planIdx, pid, today)]?.name : null), t);
+  }, [operators, planWf, planIdx, t]);
   const isWorkDay = useCallback((pid, d) => !!(planWf?.people?.[pid] && resolveShift(planWf, planIdx, pid, d).shiftTypeId), [planWf, planIdx]);
   const vacReason = useMemo(() => (planWf ? reasonsOf(planWf).find(r => r.category === 'vacation')?.id : undefined), [planWf]);
   const leaveCommit = useCallback(async ops => {
@@ -438,7 +445,7 @@ export default function App() {
       <div className="flex flex-1 overflow-hidden">
         {/* Left: Operator Panel */}
         <OperatorPanel
-          operators={operators} onUpdateOperator={updateOp}
+          operators={operators} onUpdateOperator={updateOp} labels={labels}
           showMgmt={showOperatorMgmt}
           onToggleMgmt={() => setShowOperatorMgmt(p => !p)}
           onAddOperator={addOperator} onRemoveOperator={removeOperator} onRemoveOperators={removeOperators}
@@ -450,7 +457,7 @@ export default function App() {
 
         {/* Center: Calendar (handles both zoom levels internally) */}
         <CalendarGrid
-          operators={operators} vacationBlocks={yearBlocks}
+          operators={operators} vacationBlocks={yearBlocks} groupLabels={labels.group}
           demand={yearDemand} settings={settings} weeks={weeks}
           planYear={planYear} onPlanYear={setPlanYear}
           holidayMap={holidayMap}
