@@ -15,7 +15,7 @@ export default function CalendarGrid({
   onAddBlock, onUpdateBlock, onDeleteBlock, onSetBlockStatus,
   onSetBlockDayStatus, onClearBlockDayStatus, onRemoveBlockDay, onSetBlockNote,
   setStartWeek, showDemand, onToggleDemand, updateDemand,
-  zoom, onZoomChange, planYear, onPlanYear,
+  zoom, onZoomChange, planYear, onPlanYear, groupLabels = { S1: 'S1', S2: 'S2' },
 }) {
   const { t } = useI18n();
   const { shiftMode, startWeek, visibleWeeks } = settings;
@@ -208,8 +208,8 @@ export default function CalendarGrid({
   };
 
   const groups = shiftMode === 'separate'
-    ? [{ label: 'S1', ops: operators.filter(o => o.shift === 'S1'), shift: 'S1' },
-       { label: 'S2', ops: operators.filter(o => o.shift === 'S2'), shift: 'S2' }]
+    ? [{ label: groupLabels.S1, ops: operators.filter(o => o.shift === 'S1'), shift: 'S1' },
+       { label: groupLabels.S2, ops: operators.filter(o => o.shift === 'S2'), shift: 'S2' }]
     : [{ label: shiftMode === 'summer' ? t('Summer schedule') : t('All operators'), ops: operators, shift: null }];
 
   const sliderMax = 52 - visibleWeeks + 1;

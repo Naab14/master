@@ -4,11 +4,13 @@ import { useI18n } from '../../../i18n';
 import { Button, Checkbox, Pill } from '../../../ui';
 import { Confirm, Field, Input, Select } from '../../../workforce/ui';
 
-export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, onToggleMgmt, onAddOperator, onRemoveOperator, onRemoveOperators, onDownloadTemplate, collapsed, onToggleCollapse, people = null, onLinkOperator }) {
+export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, onToggleMgmt, onAddOperator, onRemoveOperator, onRemoveOperators, onDownloadTemplate, collapsed, onToggleCollapse, people = null, onLinkOperator, labels = null }) {
   const { t } = useI18n();
   const [editId, setEditId] = useState(null);
   const [newName, setNewName] = useState('');
   const [newShift, setNewShift] = useState('S1');
+  const groupName = g => labels?.group?.[g] || g;
+  const groupOptions = <><option value="S1">{groupName('S1')}</option><option value="S2">{groupName('S2')}</option></>;
   const [search, setSearch] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(null);
   const [confirmPlaceholders, setConfirmPlaceholders] = useState(false);
@@ -57,8 +59,8 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
           <Input type="text" placeholder={t('Name')} aria-label={t('Name')} value={newName} onChange={e => setNewName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleAdd()} />
           <div className="flex gap-2">
-            <Select value={newShift} aria-label={t('Shift')} onChange={e => setNewShift(e.target.value)} className="flex-1">
-              <option value="S1">S1</option><option value="S2">S2</option>
+            <Select value={newShift} aria-label={t('Vacation group')} onChange={e => setNewShift(e.target.value)} className="flex-1">
+              {groupOptions}
             </Select>
             <Button variant="primary" onClick={handleAdd}>{t('Add')}</Button>
           </div>
@@ -103,7 +105,7 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
                 onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) setEditId(open ? null : op.id); }}>
                 <span className="flex-1 truncate font-medium">{op.name}</span>
                 {people && !linked && <span className="text-[11px] font-semibold text-ink-3" title={t('Not linked to a profile in People')}>{op.placeholder ? t('placeholder') : t('unlinked')}</span>}
-                <Pill>{op.shift}</Pill>
+                <Pill>{labels?.teamOf?.get(op.id) || labels?.short?.[op.shift] || op.shift}</Pill>
               </div>
 
               {open && (
@@ -126,11 +128,12 @@ export default function OperatorPanel({ operators, onUpdateOperator, showMgmt, o
                       </Select>
                     </Field>
                   )}
-                  <Field label={t('Shift')}>
+                  <Field label={t('Vacation group')}>
                     <Select value={op.shift} onChange={e => onUpdateOperator(op.id, { shift: e.target.value })}>
-                      <option value="S1">S1</option><option value="S2">S2</option>
+                      {groupOptions}
                     </Select>
                   </Field>
+                  {labels?.teamOf?.get(op.id) && <p className="text-xs text-ink-3">{t('Team in planning: {team}. Vacation groups are counted separately when the calendar is split.', { team: labels.teamOf.get(op.id) })}</p>}
                   <Checkbox checked={op.active} onChange={e => onUpdateOperator(op.id, { active: e.target.checked })}>{t('Active')}</Checkbox>
                   <div>
                     <div className="mb-1 text-xs font-semibold text-ink-3">{t('Certifications')}</div>

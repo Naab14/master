@@ -140,12 +140,12 @@ describe('App', () => {
   it('undo button reverts a shift-mode change', () => {
     renderApp();
     // Default is 'separate' — coverage rows show S1/S2 labels
-    expect(screen.getByText('Coverage (S1)')).toBeInTheDocument();
+    expect(screen.getByText('Coverage (Group 1)')).toBeInTheDocument();
     expect(screen.queryByText('Coverage (All operators)')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Combined'));
     expect(screen.getByText('Coverage (All operators)')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Undo'));
-    expect(screen.getByText('Coverage (S1)')).toBeInTheDocument();
+    expect(screen.getByText('Coverage (Group 1)')).toBeInTheDocument();
     expect(screen.queryByText('Coverage (All operators)')).not.toBeInTheDocument();
   });
 
@@ -155,6 +155,6 @@ describe('App', () => {
     expect(screen.getByText('Coverage (All operators)')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'z', ctrlKey: true });
     expect(screen.queryByText('Coverage (All operators)')).not.toBeInTheDocument();
-    expect(screen.getByText('Coverage (S1)')).toBeInTheDocument();
+    expect(screen.getByText('Coverage (Group 1)')).toBeInTheDocument();
   });
 });
