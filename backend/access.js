@@ -60,7 +60,10 @@ function resolveUser(identity, admin, env) {
     return { email: null, name: 'Access code', role, teams: null, personId: null };
   }
   const email = identity.email;
-  if (env.adminEmails.includes(email)) return { email, name: admin.users[email]?.name || email, role: 'admin', teams: null, personId: null };
+  if (env.adminEmails.includes(email)) {
+    const linked = admin.adminProfiles?.[email];
+    return { email, name: admin.users[email]?.name || email, role: 'admin', teams: null, personId: typeof linked === 'string' ? linked : null };
+  }
   const u = admin.users[email];
   if (u && u.active !== false && ROLES.includes(u.role) && u.role !== 'admin') {
     return { email, name: u.name || email, role: u.role, teams: Array.isArray(u.teams) && u.teams.length ? u.teams : null, personId: u.personId || null };

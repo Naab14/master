@@ -12,12 +12,13 @@ import { confirmMoveOps, moveTeamOps, resolveShift, teamOf } from './logic/sched
 import { matchPeople } from './logic/coverage';
 import { parseCsv } from './logic/csv';
 import { importOps, previewPeopleImport } from './logic/importPeople';
+import { AVATARS, randomAvatar } from './logic/avatars';
 
 const personFromHash = () => (window.location.hash.match(/^#\/people\/(.+)$/) || [])[1] || null;
 
 export default function PeopleView() {
   const { t, fmt } = useI18n();
-  const { wf, idx, can, commit, phase } = useWorkforce();
+  const { wf, idx, can, commit, phase, me } = useWorkforce();
   const today = todayIn();
   const settings = settingsOf(wf);
   const [pref, setPref] = usePref('people', { tab: 'list', team: 'all', emp: 'all', group: false, need: [], needCerts: [] });
@@ -62,6 +63,12 @@ export default function PeopleView() {
         {can('people.edit') && <Button onClick={() => setImporting(true)}>{t('Import…')}</Button>}
         {can('people.edit') && <Button variant="primary" onClick={add}>+ {t('Add person')}</Button>}
       </PageHeader>
+      {me?.email && me.role !== 'guest' && (!me.personId || !wf.people[me.personId]) && (
+        <p className="mx-4 mt-2 w-fit rounded-control bg-warn-bg px-3 py-1.5 text-xs font-semibold text-warn-fg" role="status">
+          {t('Your account isn’t linked to a profile here, so others can’t find you in People, Schedule or the Boards picker.')}{' '}
+          {me.role === 'admin' ? <a className="underline" href="#/admin">{t('Link it in Access')}</a> : t('Ask the admin to link it in Access.')}
+        </p>
+      )}
       <div className="wf-toolbar">
         <Input placeholder={t('Search name…')} value={q} onChange={e => setQ(e.target.value)} aria-label={t('Search name…')} />
         <Select value={pref.team} onChange={e => setPref({ team: e.target.value })} aria-label={t('Team')}>
@@ -94,7 +101,7 @@ export default function PeopleView() {
               {people.map((p, i) => (
                 <FragmentRow key={p.id} header={pref.group && (i === 0 || people[i - 1].employment !== p.employment) ? (p.employment === 'consultant' ? t('Consultants') : t('Permanent employees')) : null} span={5}>
                   <tr className="wf-rowbtn" onClick={() => open(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') open(p.id); }}>
-                    <td><span className="flex items-center gap-2"><Avatar person={p} /><span><strong>{displayName(p, settings.nicknameIn.people)}</strong>{p.nickname && <span className="block text-xs text-ink-3">{settings.nicknameIn.people ? p.name : `“${p.nickname}”`}</span>}</span></span></td>
+                    <td><span className="flex items-center gap-2"><Avatar person={p} /><span><strong>{displayName(p, settings.nicknameIn.people)}</strong>{p.id === me?.personId && <span className="ml-1 text-xs text-ink-3">· {t('you')}</span>}{p.nickname && <span className="block text-xs text-ink-3">{settings.nicknameIn.people ? p.name : `“${p.nickname}”`}</span>}</span></span></td>
                     <td>{wf.teams[p.teamId]?.name || '—'}</td>
                     <td><span className="flex items-center gap-2"><EmploymentMark person={p} mode="dot" />{p.employment === 'consultant' ? t('Consultant') : t('Permanent')}</span></td>
                     <td>{skills.filter(s => wf.qualifications[p.id]?.skills?.[s.id]).map(s => s.name).join(', ') || '—'}</td>
@@ -172,6 +179,7 @@ function Profile({ personId, onClose }) {
   const pending = list(wf.memberships).filter(m => m.personId === personId && m.status === 'pending');
   const history = list(wf.memberships).filter(m => m.personId === personId && m.status !== 'pending').sort((a, b) => b.from.localeCompare(a.from));
   const next14 = dateRange(today, addDays(today, 13)).map(d => ({ d, r: resolveShift(wf, idx, personId, d) }));
+  const [pickAvatar, setPickAvatar] = useState(false);
   const onAvatar = async e => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -197,7 +205,25 @@ function Profile({ personId, onClose }) {
             <Avatar person={p} size={72} />
             {editable && <label className="ui-btn ui-btn--ghost cursor-pointer text-xs">{t('Change photo')}<input type="file" accept="image/*" className="sr-only" onChange={onAvatar} /></label>}
             {editable && p.avatar && <Button variant="ghost" onClick={() => save({ avatar: null })}>{t('Remove photo')}</Button>}
+            {editable && <Button variant="ghost" aria-expanded={pickAvatar} onClick={() => setPickAvatar(v => !v)}>{t('Choose avatar')}</Button>}
           </div>
+          {editable && pickAvatar && (
+            <div className="w-full rounded-panel border border-line p-3">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="flex-1 text-xs text-ink-3">{t('Built-in avatars. A photo, if any, is replaced.')}</span>
+                <Button onClick={() => save({ avatarSet: randomAvatar(p.avatarSet), avatar: null })}>{t('Random')}</Button>
+                {(p.avatarSet || p.avatar) && <Button variant="ghost" onClick={() => save({ avatarSet: null, avatar: null })}>{t('Use initials')}</Button>}
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('Built-in avatars')}>
+                {AVATARS.map((a, i) => (
+                  <button key={a.id} type="button" className="wf-avatar-pick ui-focus" aria-pressed={!p.avatar && p.avatarSet === a.id} aria-label={t('Avatar {n}', { n: i + 1 })}
+                    onClick={() => save({ avatarSet: a.id, avatar: null })}>
+                    <Avatar person={{ avatarSet: a.id }} size={40} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid flex-1 gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
             {text('name', t('Real name'))}
             {text('nickname', t('Nickname (optional)'))}

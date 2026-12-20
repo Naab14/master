@@ -1,7 +1,7 @@
 /* Attendance: a daily register for team leaders, and a monthly review of
  * deviations from the schedule before time is approved in the other system.
  * Nothing is approved or locked here; every change is logged. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Pill, Segmented } from '../ui';
 import { useI18n } from '../i18n';
 import { useWorkforce } from './store-context';
@@ -226,6 +226,20 @@ function DayRegister({ date, people }) {
   const reasons = useReasons();
   const settings = settingsOf(wf);
   const [form, setForm] = useState(null); // { personId, entry? }
+  const listRef = useRef(null);
+  // Keyboard flow: after recording someone, focus moves to the next person in
+  // the list (top to bottom, across shifts), so Enter walks the register.
+  const focusRow = (personId, step = 1) => setTimeout(() => {
+    const rows = [...(listRef.current?.querySelectorAll('[data-att-row]') || [])];
+    const i = rows.findIndex(r => r.dataset.attRow === personId);
+    const target = rows[i + step] || (step > 0 ? null : rows[0]);
+    if (target) { target.focus(); target.scrollIntoView?.({ block: 'nearest' }); }
+  }, 0);
+  const onRowKey = (e, personId) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); focusRow(personId, 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); focusRow(personId, -1); }
+  };
   const canEdit = can('attendance.edit');
   const shiftTypes = list(wf.shiftTypes).sort((a, b) => (a.order || 0) - (b.order || 0));
   const byPerson = new Map();
@@ -235,13 +249,14 @@ function DayRegister({ date, people }) {
     const id = uid('en_');
     commit([{ op: 'put', col: 'entries', id, value: { id, personId, date, reasonId, fullDay, hours: null, start: null, end: null, comment: '', tentative: false } }],
       t('{name}: {status}', { name: wf.people[personId].name, status: fmt.name(reasons.find(r => r.id === reasonId)?.name) }));
+    focusRow(personId);
   };
-  const save = (base, _until, id) => { commit([{ op: 'put', col: 'entries', id, value: { ...base, id, date } }], t('Attendance saved for {name}', { name: wf.people[base.personId].name })); setForm(null); };
+  const save = (base, _until, id) => { commit([{ op: 'put', col: 'entries', id, value: { ...base, id, date } }], t('Attendance saved for {name}', { name: wf.people[base.personId].name })); setForm(null); focusRow(base.personId); };
   if (!rows.length) return <Empty title={t('Nobody is scheduled on {date}', { date: fmt.date(date, 'long') })} />;
   const has = id => reasons.some(r => r.id === id);
   return (
-    <div className="wf-body">
-      <p className="text-xs text-ink-3">{fmt.date(date, 'long')} · {t('Nothing recorded means the schedule counts as worked. Record only what differs.')}</p>
+    <div className="wf-body" ref={listRef}>
+      <p className="text-xs text-ink-3">{fmt.date(date, 'long')} · {t('Nothing recorded means the schedule counts as worked. Record only what differs.')}{canEdit ? ` ${t('After you record someone, the next person is selected: Enter or ↓ moves on.')}` : ''}</p>
       {[...shiftTypes, null].map(st => {
         const group = rows.filter(x => (x.r.shiftTypeId || null) === (st?.id || null));
         if (!group.length) return null;
@@ -252,7 +267,8 @@ function DayRegister({ date, people }) {
             </header>
             <ul>
               {group.map(({ p, es }) => (
-                <li key={p.id} className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 last:border-b-0">
+                <li key={p.id} data-att-row={p.id} tabIndex={-1} onKeyDown={e => onRowKey(e, p.id)} aria-label={p.name}
+                  className="wf-attrow ui-focus flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 last:border-b-0">
                   <Avatar person={p} size={26} />
                   <span className="min-w-[9rem] flex-1 text-sm">{displayName(p, settings.nicknameIn.schedule)} <EmploymentMark person={p} mode={settings.employmentIndicator} /></span>
                   {es.map(e => {

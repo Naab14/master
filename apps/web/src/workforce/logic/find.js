@@ -50,3 +50,19 @@ export function findPeople(wf, people, { shiftIds = [], q = '', date, shiftsOf }
       || byQual.has(p.id) || byShift.some(id => worked.has(id));
   });
 }
+
+/**
+ * People a picker may offer to the signed-in user: current profiles (not
+ * past their last day), limited to a team lead's own teams (plus their own
+ * profile), matching the typed text by name or nickname, ignoring case and
+ * accents. Pickers only: the server still checks every write.
+ */
+export function pickablePeople(wf, { me, teamOf, date, q = '' }) {
+  const n = norm(q);
+  const teams = me?.teams?.length ? new Set(me.teams) : null;
+  return Object.values(wf.people || {})
+    .filter(p => !p.endDate || p.endDate >= date)
+    .filter(p => !teams || p.id === me.personId || teams.has(teamOf(p.id)))
+    .filter(p => !n || norm(`${p.name} ${p.nickname || ''}`).includes(n))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
